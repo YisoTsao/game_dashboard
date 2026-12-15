@@ -19,7 +19,7 @@ function fakeFetch(routes: Record<string, [number, unknown] | [number, unknown, 
   return fn;
 }
 
-const base: Game = { id: 'g', name: 'G', kind: 'game', color: '#fff', services: {}, confirmed: true };
+const base: Game = { id: 'g', name: 'G', kind: 'game', color: '#fff', glyph: 'G', services: {}, confirmed: true };
 
 describe('checkGame', () => {
   it('marks services the game does not use as unused', async () => {

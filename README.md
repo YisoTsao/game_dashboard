@@ -1,8 +1,10 @@
-# Game Dashboard
+# Yiso Arcade 遊戲大廳
 
-![Dashboard preview](docs/images/preview.png)
+A night-sky game hall (React Three Fiber + Three.js + TypeScript) that lists Yiso's games, lets people jump straight into each one, and shows whether the services each one uses are working: Supabase, Resend, Render, Vercel, GitHub Actions and GitHub Pages. It also shows a hand-written "keep it running" audit (不停機健檢) of the keep-alive schedules and free-plan limits behind each game.
 
-A cartoon 3D dashboard (React Three Fiber + Three.js + TypeScript) that lists Yiso's games and shows whether the services each one uses are working: Supabase, Resend, Render, Vercel, GitHub Actions and GitHub Pages.
+The look is "Starlight Arcade": a 3D ring of glowing crystals (one per game) above a dark starfield, with gem emblems, game cards and a status drawer. See [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md).
+
+`docs/images/preview.png` still shows the old cartoon-island design.
 
 
 ## Run it
@@ -22,8 +24,9 @@ Other scripts: `npm test` (unit tests for the checks), `npm run build`, `npm run
 src/data/games.ts      the game list and which services each game uses  <- edit this
 scripts/check-status.ts runs the checks in Node, writes public/status.json
 src/status/checks.ts   one check per service
-src/scene/             the 3D islands (R3F)
-src/ui/                HTML panel
+src/scene/CrystalOrbit.tsx  the 3D hero: one crystal per game on a rotating ring (R3F, lazy-loaded)
+src/ui/                cards, drawer, emblems, status pills and lamps
+src/App.tsx            page layout: top bar, hero carousel, library, uptime board
 .github/workflows/status.yml  runs the check every 30 min and deploys to GitHub Pages
 ```
 
@@ -82,4 +85,13 @@ See `.env.example` for where to create each key.
 
 ## Adding a game
 
-Add an entry to `GAMES` in `src/data/games.ts`. Leave out services the game does not use. Set `confirmed: true` once the mapping is right.
+Add an entry to `GAMES` in `src/data/games.ts` with a key `color` and a one-character `glyph` for its emblem. Leave out services the game does not use. Set `confirmed: true` once the mapping is right. Add `uptime` notes for anything that can make it sleep (a Render free instance, a Supabase free project, a keep-alive workflow).
+
+## Keeping games running (不停機健檢)
+
+The `uptime` notes in `src/data/games.ts` are written by hand from the providers' dashboards and workflow history; `UPTIME_AUDITED` is the date of the last audit. Things that matter on free plans:
+
+- **Render Free** spins a web service down after 15 minutes without traffic, and all free services in one workspace share 750 instance-hours a month. Two services awake 24/7 need about 1,490 hours, so they cannot both stay awake on the free plan.
+- **GitHub scheduled workflows** are best-effort. A `*/10` keep-alive schedule ran only 2–3 times a day in December 2026, which is not enough to keep a Render instance awake. A pinger with a reliable schedule (for example a Cloudflare Worker cron trigger) works better.
+- **Supabase Free** pauses a project after about a week without activity; a daily keep-alive query prevents that.
+- **GitHub disables scheduled workflows** in a repo with no commits for 60 days, so keep-alive repos need a "stay enabled" job.

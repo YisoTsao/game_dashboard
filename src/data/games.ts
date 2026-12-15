@@ -1,28 +1,55 @@
-import type { Game } from '../types';
+import type { Game, UptimeNote } from '../types';
 
 /**
  * The game list. Edit this file to add a game or change which services it uses.
  *
  * - Leave a service out of `services` if the game does not use it (it shows as "not used").
- * - `playUrl` is the "enter" link shown on the island, the bottom bar and the panel.
+ * - `playUrl` is the "enter" link shown on the card, the hero and the detail drawer.
  * - The light is green only when the three core checks pass: the game is playable (playUrl
  *   answers 200), the database answers (supabase), and Render is up (render). A game that does
  *   not use Supabase or Render is judged on the checks it has.
  * - Supabase `publishableKey` is the public key the game's own page already ships; it lets the
  *   database check run without a secret. Render `url` is the service's public address.
- * - A core check with nothing to test with shows as "unknown" (grey) and the panel says what to fill in.
+ * - A core check with nothing to test with shows as "unknown" (grey) and the drawer says what to fill in.
  * - `tokenEnv` lets one project use a different API key, e.g. a Supabase project that lives
  *   in another account.
+ * - `color` and `glyph` are the game's art: crystal colour in the hero, card gradient, emblem character.
+ * - `uptime` is the hand-written "keep it running" audit shown in the drawer (see UPTIME_AUDITED).
  *
- * Mapping confirmed by Yiso on 2026-11-19.
+ * Mapping confirmed by Yiso on 2026-11-19. Games marked `confirmed: false` were added on
+ * 2026-12-15 from the Vercel team's project list and still need Yiso's confirmation.
  */
+
+/** When the `uptime` notes below were last checked against Render, Supabase, Vercel and GitHub Actions. */
+export const UPTIME_AUDITED = '2026-12-15';
+
+/** Shared notes: both Render services are on the Free plan in the same workspace. */
+const RENDER_SCHEDULE: UptimeNote = {
+  label: 'Render 保活排程',
+  level: 'warn',
+  detail:
+    '排程寫每 10 分鐘，但 GitHub 實際上一天只跑 2–3 次（12/6–12/15 紀錄）。Render Free 閒置 15 分鐘就休眠，所以伺服器大多時間在睡，第一位玩家要等約 1 分鐘。',
+};
+const RENDER_HOURS: UptimeNote = {
+  label: 'Render 免費時數',
+  level: 'warn',
+  detail:
+    'Free 方案每個 workspace 每月共 750 小時。迷霧之森和麻將館兩台伺服器若都 24 小時醒著約需 1,490 小時，會在月中用完，之後兩台都會被暫停到下個月。',
+};
+const STATIC_HOST = (host: string): UptimeNote => ({
+  label: `${host} 靜態網站`,
+  level: 'ok',
+  detail: `只用 ${host} 提供網頁，不會因為閒置而休眠。`,
+});
+
 export const GAMES: Game[] = [
   {
     id: 'misty-forest',
     name: '迷霧之森',
     tagline: 'Misty Forest · 星光旅人',
     kind: 'game',
-    color: '#7FB77E',
+    color: '#5FD39A',
+    glyph: '霧',
     playUrl: 'https://mistwood.yisoapp.com/',
     repo: 'YisoTsao/misty-forest',
     services: {
@@ -38,13 +65,23 @@ export const GAMES: Game[] = [
       githubActions: { repo: 'YisoTsao/misty-forest' },
     },
     confirmed: true,
+    uptime: [
+      RENDER_SCHEDULE,
+      RENDER_HOURS,
+      {
+        label: 'Supabase 保活排程',
+        level: 'ok',
+        detail: '每天查一筆資料，最近 7 天都成功；另有每天重新啟用排程的 job，避免 GitHub 60 天後停用。',
+      },
+    ],
   },
   {
     id: 'sky-cube-island',
     name: '天空方塊島',
     tagline: 'Sky Cube Island',
     kind: 'game',
-    color: '#6FB7E0',
+    color: '#5AB8F0',
+    glyph: '方',
     playUrl: 'https://yisotsao.github.io/sky-cube-island/',
     repo: 'YisoTsao/sky-cube-island',
     services: {
@@ -52,14 +89,96 @@ export const GAMES: Game[] = [
       githubPages: { repo: 'YisoTsao/sky-cube-island', url: 'https://yisotsao.github.io/sky-cube-island/' },
     },
     confirmed: true,
+    uptime: [STATIC_HOST('GitHub Pages')],
+  },
+  {
+    id: 'mahjong-hall',
+    name: '麻將館',
+    tagline: '象棋 · 暗棋 · 大老二 · 麻將',
+    kind: 'game',
+    color: '#F2706B',
+    glyph: '棋',
+    // Moved to the yisoapp.com domain on 2026-12-15 (Vercel project xiangqi-good).
+    // The old web-rose-sigma-54.vercel.app address still works but is no longer the main one.
+    playUrl: 'https://twilight.yisoapp.com/',
+    repo: 'YisoTsao/xiangqi-arena',
+    services: {
+      // No healthUrl: the game server only has /healthz, which does not query the database,
+      // so the check goes straight to the Supabase REST probe.
+      supabase: {
+        projectRef: 'njbbyyuzqzzllvronqgn',
+        name: 'xiangqi-arena',
+        publishableKey: 'sb_publishable__d16FrMDRlU8wIbI1IB77w_LZYvT_b2',
+      },
+      // Render service "xiangqi-arena-game-server", at Render's default address (no custom domain yet).
+      render: { serviceId: 'srv-dbfmj4u7bikc73e4neeg', url: 'https://xiangqi-arena-game-server.onrender.com/healthz' },
+      vercel: { project: 'xiangqi-good', url: 'https://twilight.yisoapp.com/' },
+      githubActions: { repo: 'YisoTsao/xiangqi-arena' },
+    },
+    confirmed: true,
+    uptime: [
+      RENDER_SCHEDULE,
+      RENDER_HOURS,
+      {
+        label: 'Supabase 保活排程',
+        level: 'ok',
+        detail: '12/7–12/13 每天都失敗（專案當時被暫停）。12/15 恢復專案並修好排程後已成功，之後每天一次。',
+      },
+    ],
+  },
+  {
+    id: 'driftfizz',
+    name: 'Driftfizz',
+    tagline: '原名 Pixel Motor Mayhem · 賽車',
+    kind: 'game',
+    color: '#FF9F43',
+    glyph: '車',
+    playUrl: 'https://pixel-motor-mayhem.vercel.app/',
+    repo: 'YisoTsao/pixel-motor-mayhem',
+    services: {
+      vercel: { project: 'pixel-motor-mayhem', url: 'https://pixel-motor-mayhem.vercel.app/' },
+    },
+    confirmed: false,
+    uptime: [STATIC_HOST('Vercel')],
+  },
+  {
+    id: 'meow-express',
+    name: '轉轉物流局',
+    tagline: 'Meow Express · 消除解謎',
+    kind: 'game',
+    color: '#E58BD8',
+    glyph: '貓',
+    playUrl: 'https://parcelpopexpress.vercel.app/',
+    repo: 'YisoTsao/parcel_pop_express',
+    services: {
+      vercel: { project: 'parcel_pop_express', url: 'https://parcelpopexpress.vercel.app/' },
+    },
+    confirmed: false,
+    uptime: [STATIC_HOST('Vercel')],
+  },
+  {
+    id: 'starbind-witch',
+    name: 'Starbind Witch',
+    tagline: 'Unity WebGL',
+    kind: 'game',
+    color: '#9D8CFF',
+    glyph: '星',
+    playUrl: 'https://starbind-witch.vercel.app/',
+    repo: 'YisoTsao/starbind-witch',
+    services: {
+      vercel: { project: 'starbind-witch', url: 'https://starbind-witch.vercel.app/' },
+    },
+    confirmed: false,
+    uptime: [STATIC_HOST('Vercel')],
   },
   {
     id: 'calorie-count',
     name: '卡洛里計算',
     tagline: 'Calo Circle',
     kind: 'web',
-    color: '#F2C14E',
-    playUrl: 'http://calo-circle.yisoapp.com/',
+    color: '#F5C84C',
+    glyph: '卡',
+    playUrl: 'https://calo-circle.yisoapp.com/',
     repo: 'YisoTsao/calorie-count',
     services: {
       // "Calo circle" is in a different Supabase account from the other two projects.
@@ -71,17 +190,26 @@ export const GAMES: Game[] = [
         publishableKey: 'sb_publishable_PVglhlHAKN2iHHYAq8PtaA_l2BAwynf',
         tokenEnv: 'SUPABASE_ACCESS_TOKEN_CALO',
       },
-      vercel: { project: 'calorie-count', url: 'http://calo-circle.yisoapp.com/' },
+      vercel: { project: 'calorie-count', url: 'https://calo-circle.yisoapp.com/' },
       githubActions: { repo: 'YisoTsao/calorie-count' },
     },
     confirmed: true,
+    uptime: [
+      STATIC_HOST('Vercel'),
+      {
+        label: 'Supabase 保活排程',
+        level: 'ok',
+        detail: '每天查一筆資料，11/23 起每天都成功。沒有自動重新啟用排程的 job，repo 60 天沒有 commit 時 GitHub 會停用它。',
+      },
+    ],
   },
   {
     id: 'infinity-web',
     name: '無限網頁',
     tagline: 'Infinity Web',
     kind: 'web',
-    color: '#A68BD8',
+    color: '#B38BFF',
+    glyph: '∞',
     playUrl: 'https://infinity-web-source.yisoapp.com/cosmos/',
     repo: 'YisoTsao/infinity-web-source',
     services: {
@@ -92,13 +220,15 @@ export const GAMES: Game[] = [
       },
     },
     confirmed: true,
+    uptime: [STATIC_HOST('GitHub Pages')],
   },
   {
     id: 'tokyo-trip',
     name: '東京富山行程',
     tagline: 'Tokyo · Toyama 2026/11/26–12/02',
     kind: 'web',
-    color: '#F28FB1',
+    color: '#FF8FB8',
+    glyph: '旅',
     playUrl: 'https://yisotsao.github.io/tokyo-trip/',
     repo: 'YisoTsao/tokyo-trip',
     services: {
@@ -107,27 +237,6 @@ export const GAMES: Game[] = [
       githubPages: { repo: 'YisoTsao/tokyo-trip', url: 'https://yisotsao.github.io/tokyo-trip/' },
     },
     confirmed: true,
-  },
-  {
-    id: 'mahjong-hall',
-    name: '麻將館',
-    tagline: 'Vercel: xiangqi-good · repo: xiangqi-arena',
-    kind: 'game',
-    color: '#D9665B',
-    playUrl: 'https://web-rose-sigma-54.vercel.app/',
-    repo: 'YisoTsao/xiangqi-arena',
-    services: {
-      supabase: {
-        projectRef: 'njbbyyuzqzzllvronqgn',
-        name: 'xiangqi-arena',
-        healthUrl: 'https://xiangqi-arena-game-server.onrender.com/health',
-        publishableKey: 'sb_publishable__d16FrMDRlU8wIbI1IB77w_LZYvT_b2',
-      },
-      // Render service "xiangqi-arena-game-server", at Render's default address.
-      render: { serviceId: 'srv-dbfmj4u7bikc73e4neeg', url: 'https://xiangqi-arena-game-server.onrender.com/' },
-      vercel: { project: 'xiangqi-good', url: 'https://web-rose-sigma-54.vercel.app/' },
-      githubActions: { repo: 'YisoTsao/xiangqi-arena' },
-    },
-    confirmed: true,
+    uptime: [STATIC_HOST('GitHub Pages')],
   },
 ];

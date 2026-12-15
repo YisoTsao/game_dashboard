@@ -1,58 +1,47 @@
-# Style guide: Crayon Toybox
+# Style guide: Starlight Arcade 星夜街機大廳
 
-A starting point for the dashboard's look. The goal is "a toy diorama drawn with markers on warm paper": chunky shapes, flat colour, thick ink lines, small playful motion.
+The dashboard is a game hall at night. Each game is a glowing crystal in a slowly turning ring; the page around it is dark glass and starlight. It should feel like the lobby of a game, not an admin console, while still showing the status lights clearly.
 
-## Principles
+## Colour
 
-1. **Ink first.** Every 3D object and every HTML card has a dark ink outline (`--ink`). Outlines are what make it read as hand-drawn.
-2. **Flat, few tones.** 3D uses cel shading with three light steps (shadow, mid, light). No glossy materials, no realistic textures.
-3. **Nothing perfectly straight.** Cards use uneven corner radii and a slight tilt (-1.5° to +1°). Links use wavy underlines.
-4. **Status colour is sacred.** Green, yellow, red and grey mean status only. Game colours are chosen to avoid being confused with them where possible, and status is always paired with a symbol (✓ ! ✕ ? –), never colour alone.
-5. **Gentle motion.** Islands bob, balloons sway, clouds drift. Motion is slow and small; hover/select adds a little scale and turn.
-
-## Colour tokens
-
-Defined in `src/styles.css` (`:root`) and mirrored in `src/theme.ts` for the 3D scene.
-
-| Token | Hex | Use |
+| Token | Value | Use |
 |---|---|---|
-| `--ink` | `#2B2118` | Outlines, text, hard shadows |
-| `--paper` | `#FFF6E5` | Cards, page bottom |
-| `--paper-2` | `#FBECCF` | Code chips, secondary fill |
-| `--sky` | `#BFE3F2` | Page top gradient |
-| `--ok` | `#5DBB63` | Status: working |
-| `--warn` | `#F5B841` | Status: needs attention (building, pending, cancelled) |
-| `--down` | `#E5534B` | Status: broken (failed deploy, paused project, site not answering) |
-| `--unknown` | `#9AA5B1` | Status: could not check (no key) |
-| `--unused` | `#E8E1D3` | Status: game does not use the service |
+| Night | `#0B0A1F` → `#15133A` | Page background gradient |
+| Starlight | `#F4F1FF` | Main text |
+| Text 2 / 3 | `#B9B4E6` / `#8C87BD` | Secondary text, captions |
+| Pink | `#FF5FA2` | Play buttons, active tab, brand accent |
+| Cyan | `#4FD8FF` | Focus ring, links |
+| Gold | `#FFD36E` | "待確認" tags and notes |
+| Panel | `rgba(28,25,70,.62)` + blur | Cards, tabs, boards |
 
-Island colours live per game in `src/data/games.ts` (`color`). Pick soft, mid-saturation colours.
+Each game has a **key colour** (`color` in `src/data/games.ts`). It tints the crystal, the card art, the emblem, the hero title glow and the drawer header. Pick colours that differ in hue from the others.
+
+Status colours (from `src/theme.ts`): ok `#3DDC97`, warn `#FFC857`, down `#FF5C7A`, unknown `#8C93BF`, unused `#3A3864`. A status is always colour **plus** a symbol and a word (the pill), never colour alone.
 
 ## Type
 
-- **Gaegu** (Google Fonts) for headings, labels and buttons: the hand-lettered voice.
-- **Zen Maru Gothic** for body text and Chinese characters: rounded and easy to read.
-- Code and env var names use the system monospace font inside a `--paper-2` chip.
+Rubik for Latin and numbers, Noto Sans TC for Chinese. Titles are heavy (800–900); body 400–500. Numbers in the scoreboard use tabular figures.
 
-## Shapes and components
+## Shapes
 
-- **Sketch card** (`.sketch`): paper fill, 3px ink border, `--wobble` radius, 4px/5px hard ink shadow.
-- **Sketch button** (`.sketch-btn`): 2.5px border, hard shadow that collapses on press, tilts slightly on hover. Focus shows a dashed ink outline.
-- **Status chip** (`.chip`): blobby circle in the status colour with the status symbol.
-- **Note** (`.note`): pale yellow with a dashed border, for "please confirm" messages.
+- Hexagonal gem **emblem** per game (`src/ui/Emblem.tsx`) with one glyph character, e.g. 霧 for 迷霧之森.
+- Rounded cards (20 px), pill buttons and tags, 12 px inner rows.
+- Glass panels: translucent fill, thin lavender border, soft shadow.
 
-## 3D scene
+## 3D hero
 
-- Each game is a **floating island**: low-poly 9-sided top in the game's colour, brown earth cone underneath.
-- Games get a **tree**, web apps get a **little house**, so the kinds read apart at a glance.
-- Each service the game uses is a **flag** on the rim in that service's status colour. Unused services have no flag.
-- The **balloon** shows the worst status of the island.
-- Outlines use an inverted hull (`src/scene/ToonMesh.tsx`): a copy of the shape pushed out along smoothed normals and drawn back faces only, in `--ink`. Default thickness 0.05 world units; small parts use 0.02–0.03.
-- Toon gradient: 3 steps (`src/scene/toon.ts`). One ambient light and one directional light with soft shadows.
-- Labels are HTML (drei `<Html>`) so Chinese text renders with the web fonts.
+`src/scene/CrystalOrbit.tsx`: one elongated octahedron crystal per game on a ring, with a white core, an additive glow sprite and a status-coloured halo ring on a hexagonal pedestal. The featured game turns to the front. Background is drei `Stars` and `Sparkles`. The scene is lazy-loaded; if WebGL fails, the hero shows the game's emblem instead.
 
-## Next ideas
+## Motion
 
-- Paper texture or hatching shader on the shadow tone.
-- Little animated faces on islands (happy / worried / sleeping) instead of balloons.
-- Sound: a soft "pop" on select.
+Crystals float and the ring turns; the hero auto-cycles every 7 seconds until someone picks a game. Cards lift on hover. All motion stops when the visitor asks for reduced motion.
+
+## Layout
+
+1. Top bar: logo, title, light counts, refresh.
+2. Hero: game info on the left, 3D crystals on the right (stacked on phones).
+3. 全部作品: filter tabs and the card grid.
+4. 不停機健檢: shared uptime problems, each with the games it affects.
+5. 平台狀態 and the legend.
+
+Details open in a drawer (right side on desktop, bottom sheet on phones).

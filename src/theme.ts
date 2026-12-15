@@ -1,19 +1,17 @@
 import type { CoreCheck, ServiceStatus, StatusLevel, StatusReport } from './types';
 import { CORE_CHECKS } from './types';
 
-/** Design tokens shared by the 3D scene and the HTML UI. See docs/STYLE_GUIDE.md. */
-export const INK = '#2B2118';
-export const PAPER = '#FFF6E5';
-export const SKY_TOP = '#BFE3F2';
-export const SKY_BOTTOM = '#FFF6E5';
-export const GRASS_SIDE = '#B9864F';
+/** Design tokens shared by the 3D hero and the HTML UI. See docs/STYLE_GUIDE.md ("Starlight Arcade"). */
+export const NIGHT = '#0B0A1F';
+export const NIGHT_2 = '#15133A';
+export const STARLIGHT = '#F4F1FF';
 
 export const STATUS_COLORS: Record<StatusLevel, string> = {
-  ok: '#5DBB63',
-  warn: '#F5B841',
-  down: '#E5534B',
-  unknown: '#9AA5B1',
-  unused: '#E8E1D3',
+  ok: '#3DDC97',
+  warn: '#FFC857',
+  down: '#FF5C7A',
+  unknown: '#8C93BF',
+  unused: '#3A3864',
 };
 
 export const STATUS_LABELS: Record<StatusLevel, string> = {
