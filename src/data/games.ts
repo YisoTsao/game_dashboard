@@ -34,7 +34,7 @@ const RENDER_HOURS: UptimeNote = {
   label: 'Render 免費時數',
   level: 'warn',
   detail:
-    'Free 方案每個 workspace 每月共 750 小時。迷霧之森和麻將館兩台伺服器若都 24 小時醒著約需 1,490 小時，會在月中用完，之後兩台都會被暫停到下個月。',
+    'Free 方案每個 workspace 每月共 750 小時。迷霧之森和象棋對戰兩台伺服器若都 24 小時醒著約需 1,490 小時，會在月中用完，之後兩台都會被暫停到下個月。',
 };
 const STATIC_HOST = (host: string): UptimeNote => ({
   label: `${host} 靜態網站`,
@@ -92,8 +92,8 @@ export const GAMES: Game[] = [
     uptime: [STATIC_HOST('GitHub Pages')],
   },
   {
-    id: 'mahjong-hall',
-    name: '麻將館',
+    id: 'xiangqi-arena',
+    name: '象棋對戰',
     tagline: '象棋 · 暗棋 · 大老二 · 麻將',
     kind: 'game',
     color: '#F2706B',

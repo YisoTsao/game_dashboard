@@ -18,8 +18,8 @@ describe('GAMES', () => {
     }
   });
 
-  it('points the mahjong hall at its new domain', () => {
-    const hall = GAMES.find((g) => g.id === 'mahjong-hall');
+  it('points the xiangqi arena at its new domain', () => {
+    const hall = GAMES.find((g) => g.id === 'xiangqi-arena');
     expect(hall?.playUrl).toBe('https://twilight.yisoapp.com/');
     expect(JSON.stringify(GAMES)).not.toContain('web-rose-sigma-54');
   });
