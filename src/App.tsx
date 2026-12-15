@@ -1,251 +1,267 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Cover } from './art/covers';
 import { GAMES, UPTIME_AUDITED } from './data/games';
 import { STATUS_COLORS, STATUS_EMOJI, STATUS_LABELS, coreChecks, gameLevel } from './theme';
-import type { StatusLevel, UptimeNote } from './types';
+import type { Game, StatusLevel, StatusReport, UptimeNote } from './types';
 import { SERVICE_KEYS, SERVICE_LABELS } from './types';
 import { CoreLamps, StatusPill, playLabel } from './ui/bits';
-import { Emblem, LogoMark } from './ui/Emblem';
+import { LogoMark } from './ui/Logo';
 import { GameCard } from './ui/GameCard';
-import { GameDrawer } from './ui/GameDrawer';
+import { Icon } from './ui/icons';
+import { ProjectPanel } from './ui/ProjectPanel';
 import { useStatus } from './useStatus';
 
-const CrystalOrbit = lazy(() => import('./scene/CrystalOrbit'));
-
-type Filter = 'all' | 'game' | 'web' | 'attention';
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: '全部' },
-  { id: 'game', label: '遊戲' },
-  { id: 'web', label: '網頁' },
-  { id: 'attention', label: '需要注意' },
+type View = 'overview' | 'game' | 'web' | 'monitor';
+const VIEWS: { id: View; label: string; icon: string; title: string; hash: string }[] = [
+  { id: 'overview', label: '總覽', icon: 'home', title: '專案總覽', hash: '' },
+  { id: 'game', label: '遊戲', icon: 'gamepad', title: '遊戲', hash: 'games' },
+  { id: 'web', label: '網頁', icon: 'monitor', title: '網頁', hash: 'web' },
+  { id: 'monitor', label: '服務監控', icon: 'pulse', title: '服務監控', hash: 'monitor' },
 ];
-const LEGEND: StatusLevel[] = ['ok', 'warn', 'down', 'unknown', 'unused'];
-const AUTOPLAY_MS = 7000;
+type Kind = 'all' | 'game' | 'web';
+const COUNTS: { level: StatusLevel; label: string }[] = [
+  { level: 'ok', label: '正常' },
+  { level: 'warn', label: '注意' },
+  { level: 'down', label: '異常' },
+  { level: 'unknown', label: '未檢查' },
+];
+const AUTOPLAY_MS = 6000;
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+function useMedia(query: string) {
+  const [match, setMatch] = useState(() => window.matchMedia?.(query).matches ?? false);
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const mq = window.matchMedia?.(query);
     if (!mq) return;
-    const on = () => setReduced(mq.matches);
+    const on = () => setMatch(mq.matches);
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
-  }, []);
-  return reduced;
+  }, [query]);
+  return match;
+}
+
+/** The open view lives in the address (#games, #web, #monitor) so a link can open it. */
+function viewFromHash(): View {
+  const h = window.location.hash.replace('#', '');
+  return VIEWS.find((v) => v.hash && v.hash === h)?.id ?? 'overview';
 }
 
 export default function App() {
   const { state, reload } = useStatus();
   const report = state.kind === 'ready' ? state.report : undefined;
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
+  const narrow = useMedia('(max-width: 1100px)');
 
-  const [featuredId, setFeaturedId] = useState(GAMES[0].id);
-  const [autoplay, setAutoplay] = useState(!reducedMotion);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [view, setView] = useState<View>(viewFromHash);
+  const [selectedId, setSelectedId] = useState(GAMES[0].id);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [autoplay, setAutoplay] = useState(true);
+  const [kind, setKind] = useState<Kind>('all');
+  const [query, setQuery] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const levels = useMemo(() => Object.fromEntries(GAMES.map((g) => [g.id, gameLevel(report, g.id)])), [report]);
+  useEffect(() => {
+    const on = () => setView(viewFromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (v: View) => {
+    setView(v);
+    const hash = VIEWS.find((x) => x.id === v)!.hash;
+    history.replaceState(null, '', hash ? `#${hash}` : window.location.pathname + window.location.search);
+  };
+
+  const levels = useMemo(() => Object.fromEntries(GAMES.map((g) => [g.id, gameLevel(report, g.id)])) as Record<string, StatusLevel>, [report]);
   const counts = useMemo(() => {
     const c: Record<StatusLevel, number> = { ok: 0, warn: 0, down: 0, unknown: 0, unused: 0 };
     for (const g of GAMES) c[levels[g.id]]++;
     return c;
   }, [levels]);
+  const gameCount = GAMES.filter((g) => g.kind === 'game').length;
+  const webCount = GAMES.length - gameCount;
 
-  // The hero cycles through the games until someone picks one.
+  // The hero banner cycles through every project until someone steps it by hand.
   useEffect(() => {
-    if (!autoplay || openId) return;
-    const t = setInterval(() => {
-      setFeaturedId((id) => GAMES[(GAMES.findIndex((g) => g.id === id) + 1) % GAMES.length].id);
-    }, AUTOPLAY_MS);
+    if (!autoplay || reducedMotion || view !== 'overview') return;
+    const t = setInterval(() => setHeroIndex((i) => (i + 1) % GAMES.length), AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [autoplay, openId]);
-
-  const pick = useCallback((id: string) => {
+  }, [autoplay, reducedMotion, view]);
+  const showHero = (i: number) => {
     setAutoplay(false);
-    setFeaturedId(id);
-  }, []);
-  const open = useCallback(
-    (id: string) => {
-      pick(id);
-      setOpenId(id);
-    },
-    [pick],
-  );
-  const step = (d: number) => {
-    const i = GAMES.findIndex((g) => g.id === featuredId);
-    pick(GAMES[(i + d + GAMES.length) % GAMES.length].id);
+    setHeroIndex((i + GAMES.length) % GAMES.length);
   };
 
-  const featured = GAMES.find((g) => g.id === featuredId) ?? GAMES[0];
-  const opened = GAMES.find((g) => g.id === openId) ?? null;
-  const shown = GAMES.filter((g) =>
-    filter === 'all' ? true : filter === 'attention' ? ['warn', 'down'].includes(levels[g.id]) : g.kind === filter,
+  const select = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      if (narrow) requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }));
+    },
+    [narrow, reducedMotion],
   );
+
+  const selected = GAMES.find((g) => g.id === selectedId) ?? GAMES[0];
+  const heroGame = GAMES[heroIndex];
+  const effectiveKind: Kind = view === 'game' ? 'game' : view === 'web' ? 'web' : kind;
+  const q = query.trim().toLowerCase();
+  const shown = GAMES.filter(
+    (g) =>
+      (effectiveKind === 'all' || g.kind === effectiveKind) &&
+      (!q || [g.name, g.tagline, ...(g.tags ?? [])].some((s) => s?.toLowerCase().includes(q))),
+  );
+  const pageTitle = VIEWS.find((v) => v.id === view)!.title;
+  const kindTabs: [Kind, string][] = [
+    ['all', `全部 (${GAMES.length})`],
+    ['game', `遊戲 (${gameCount})`],
+    ['web', `網頁 (${webCount})`],
+  ];
 
   return (
     <div className="app">
-      <div className="sky" aria-hidden="true" />
-
-      <header className="topbar">
-        <div className="brand">
-          <LogoMark />
-          <div>
-            <h1>
-              Yiso Arcade <span>遊戲大廳</span>
-            </h1>
-            <p className="muted small">
-              {GAMES.filter((g) => g.kind === 'game').length} 款遊戲 · {GAMES.filter((g) => g.kind === 'web').length} 個網頁
-            </p>
-          </div>
-        </div>
-        <div className="scoreboard" aria-label="燈號統計">
-          {(['ok', 'warn', 'down', 'unknown'] as StatusLevel[]).map((l) => (
-            <span key={l} className="score" style={{ ['--c' as string]: STATUS_COLORS[l] }} title={STATUS_LABELS[l]}>
-              <b>{counts[l]}</b>
-              <span>{STATUS_LABELS[l]}</span>
-            </span>
+      <header className="topnav">
+        <a
+          className="brand"
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            go('overview');
+          }}
+        >
+          <LogoMark size={38} />
+          <span className="brand-name">
+            Yiso Arcade <b>V2</b> 遊戲大廳
+          </span>
+        </a>
+        <nav className="nav" aria-label="主選單">
+          {VIEWS.map((v) => (
+            <button key={v.id} className={`nav-item ${view === v.id ? 'is-on' : ''}`} aria-current={view === v.id ? 'page' : undefined} onClick={() => go(v.id)}>
+              <Icon name={v.icon} />
+              {v.label}
+            </button>
           ))}
-          <button className="btn btn-ghost" onClick={reload}>
-            ↻ 重新整理
+        </nav>
+        <div className="nav-right">
+          <button className="btn btn-ghost btn-sm" onClick={reload}>
+            <Icon name="refresh" size={16} /> 重新整理
           </button>
+          <span className="me">
+            <span className="avatar" aria-hidden="true">
+              Y
+            </span>
+            Yiso
+          </span>
         </div>
       </header>
 
-      <StatusNote state={state} />
-
-      <section className="hero" aria-label="精選">
-        <div className="hero-stage">
-          <SceneBoundary fallback={<HeroFallback color={featured.color} glyph={featured.glyph} />}>
-            <Suspense fallback={<HeroFallback color={featured.color} glyph={featured.glyph} />}>
-              <CrystalOrbit games={GAMES} report={report} featuredId={featuredId} onPick={pick} reducedMotion={reducedMotion} />
-            </Suspense>
-          </SceneBoundary>
-        </div>
-        <div className="hero-info" style={{ ['--game' as string]: featured.color }} key={featured.id}>
-          <span className="eyebrow">{autoplay ? '精選輪播' : '你選的'}</span>
-          <h2>{featured.name}</h2>
-          {featured.tagline && <p className="hero-tag">{featured.tagline}</p>}
-          <div className="card-row">
-            <StatusPill level={levels[featured.id]} />
-            <span className="tag">{featured.kind === 'game' ? '遊戲' : '網頁'}</span>
-          </div>
-          <CoreLamps game={featured} core={report ? coreChecks(report, featured.id) : undefined} />
-          <div className="hero-actions">
-            {featured.playUrl && (
-              <a className="btn btn-play btn-lg" href={featured.playUrl} target="_blank" rel="noreferrer">
-                ▶ {playLabel(featured)}
-              </a>
-            )}
-            <button className="btn btn-ghost btn-lg" onClick={() => open(featured.id)}>
-              查看狀態
-            </button>
-          </div>
-          <div className="pager">
-            <button className="icon-btn" onClick={() => step(-1)} aria-label="上一個">
-              ‹
-            </button>
-            {GAMES.map((g) => (
-              <button
-                key={g.id}
-                className={`pager-dot ${g.id === featuredId ? 'is-on' : ''}`}
-                style={{ ['--game' as string]: g.color }}
-                onClick={() => pick(g.id)}
-                aria-label={g.name}
-                aria-current={g.id === featuredId}
-              />
-            ))}
-            <button className="icon-btn" onClick={() => step(1)} aria-label="下一個">
-              ›
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <main>
-        <section className="library" aria-label="全部作品">
-          <div className="section-head">
-            <h2>全部作品</h2>
-            <div className="tabs" role="tablist">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  role="tab"
-                  aria-selected={filter === f.id}
-                  className={`tab ${filter === f.id ? 'is-on' : ''}`}
-                  onClick={() => setFilter(f.id)}
-                >
-                  {f.label}
-                </button>
+      <div className="layout">
+        <main className="main">
+          <div className="page-head">
+            <h1>{pageTitle}</h1>
+            <span className="page-sub">
+              {gameCount} 款遊戲 · {webCount} 個網頁
+            </span>
+            <div className="counts" aria-label="燈號統計">
+              {COUNTS.map((c) => (
+                <span key={c.level} className="count" style={{ ['--c' as string]: STATUS_COLORS[c.level] }}>
+                  <i aria-hidden="true" />
+                  {c.label} <b>{counts[c.level]}</b>
+                </span>
               ))}
             </div>
           </div>
-          {shown.length === 0 ? (
-            <p className="empty">目前沒有需要注意的作品 ✦</p>
-          ) : (
-            <div className="grid">
-              {shown.map((g) => (
-                <GameCard
-                  key={g.id}
-                  game={g}
-                  level={levels[g.id]}
-                  core={report ? coreChecks(report, g.id) : undefined}
-                  featured={g.id === featuredId}
-                  onOpen={() => open(g.id)}
-                />
+          <StatusNote state={state} />
+
+          {view === 'overview' && (
+            <section className="hero" aria-roledescription="輪播" aria-label="精選作品" style={{ ['--game' as string]: heroGame.color }}>
+              {GAMES.map((g, i) => (
+                <div key={g.id} className={`hero-slide ${i === heroIndex ? 'is-on' : ''}`} aria-hidden={i !== heroIndex}>
+                  <Cover gameId={g.id} color={g.color} glyph={g.glyph} src={g.cover} />
+                </div>
               ))}
-            </div>
+              <div className="hero-shade" />
+              <div className="hero-copy" key={heroGame.id}>
+                <h2 className="hero-title">{heroGame.name}</h2>
+                {heroGame.tagline && <p className="hero-tag">{heroGame.tagline}</p>}
+                <div className="hero-actions">
+                  {heroGame.playUrl && (
+                    <a className="btn btn-play btn-lg" href={heroGame.playUrl} target="_blank" rel="noreferrer">
+                      <Icon name="gamepad" /> {playLabel(heroGame)} <Icon name="chevron" size={16} />
+                    </a>
+                  )}
+                  <button className="btn btn-glass btn-lg" onClick={() => select(heroGame.id)}>
+                    <Icon name="chart" /> 查看狀態
+                  </button>
+                </div>
+              </div>
+              <button className="hero-arrow prev" onClick={() => showHero(heroIndex - 1)} aria-label="上一個">
+                <Icon name="chevronLeft" size={22} />
+              </button>
+              <button className="hero-arrow next" onClick={() => showHero(heroIndex + 1)} aria-label="下一個">
+                <Icon name="chevron" size={22} />
+              </button>
+              <div className="hero-dots">
+                {GAMES.map((g, i) => (
+                  <button key={g.id} className={`dot ${i === heroIndex ? 'is-on' : ''}`} onClick={() => showHero(i)} aria-label={g.name} aria-current={i === heroIndex} />
+                ))}
+              </div>
+            </section>
           )}
-        </section>
 
-        <UptimeBoard onOpen={open} />
+          {view === 'monitor' ? (
+            <Monitor levels={levels} report={report} onSelect={select} />
+          ) : (
+            <section className="library" aria-label={view === 'overview' ? '全部作品' : pageTitle}>
+              <div className="section-head">
+                <h2 className="bar-title">{view === 'overview' ? '全部作品' : `全部${pageTitle}`}</h2>
+                <label className="search">
+                  <Icon name="search" size={16} />
+                  <span className="sr-only">搜尋作品</span>
+                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋作品名稱（例如：迷霧之森、賽車、魔女）" />
+                </label>
+                {view === 'overview' && (
+                  <div className="tabs" role="group" aria-label="類型">
+                    {kindTabs.map(([k, label]) => (
+                      <button key={k} className={`tab ${kind === k ? 'is-on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {shown.length === 0 ? (
+                <p className="empty">找不到符合「{query}」的作品。</p>
+              ) : (
+                <div className="grid">
+                  {shown.map((g) => (
+                    <GameCard key={g.id} game={g} level={levels[g.id]} selected={g.id === selectedId} onSelect={() => select(g.id)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
-        {report?.platforms && (
-          <section className="platforms" aria-label="平台狀態">
-            <h2>平台狀態</h2>
-            <div className="platform-row">
-              {SERVICE_KEYS.map((k) => {
-                const p = report.platforms![k];
-                return (
-                  <a key={k} className="platform" href={p.link} target="_blank" rel="noreferrer" title={p.detail}>
-                    <i style={{ background: STATUS_COLORS[p.level] }} aria-hidden="true" />
-                    {SERVICE_LABELS[k]}
-                    <span className="sr-only">：{STATUS_LABELS[p.level]}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </section>
-        )}
-      </main>
+          <footer className="legend">
+            {(['ok', 'warn', 'down', 'unknown', 'unused'] as StatusLevel[]).map((l) => (
+              <span key={l}>
+                <i style={{ background: STATUS_COLORS[l] }} aria-hidden="true">
+                  {STATUS_EMOJI[l]}
+                </i>
+                {STATUS_LABELS[l]}
+              </span>
+            ))}
+          </footer>
+        </main>
 
-      <footer className="legend">
-        {LEGEND.map((l) => (
-          <span key={l}>
-            <i style={{ background: STATUS_COLORS[l] }} aria-hidden="true">
-              {STATUS_EMOJI[l]}
-            </i>
-            {STATUS_LABELS[l]}
-          </span>
-        ))}
-      </footer>
-
-      {opened && (
-        <GameDrawer
-          game={opened}
-          statuses={report?.games[opened.id]}
-          core={report ? coreChecks(report, opened.id) : undefined}
-          level={levels[opened.id]}
-          platforms={report?.platforms}
-          onClose={() => setOpenId(null)}
-        />
-      )}
+        <div className="side" ref={panelRef}>
+          <ProjectPanel key={selected.id} game={selected} level={levels[selected.id]} report={report} />
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Warnings from the hand-written uptime audit, grouped so a shared problem shows once. */
-function UptimeBoard({ onOpen }: { onOpen: (id: string) => void }) {
+/** 服務監控: every project's light and lamps, shared uptime problems, and the providers' own status. */
+function Monitor({ levels, report, onSelect }: { levels: Record<string, StatusLevel>; report?: StatusReport; onSelect: (id: string) => void }) {
   const groups = useMemo(() => {
-    const map = new Map<string, { note: UptimeNote; games: typeof GAMES }>();
+    const map = new Map<string, { note: UptimeNote; games: Game[] }>();
     for (const g of GAMES)
       for (const u of g.uptime ?? []) {
         if (u.level === 'ok') continue;
@@ -259,59 +275,77 @@ function UptimeBoard({ onOpen }: { onOpen: (id: string) => void }) {
   const okCount = GAMES.filter((g) => (g.uptime ?? []).every((u) => u.level === 'ok')).length;
 
   return (
-    <section className="uptime-board" aria-label="不停機健檢">
-      <div className="section-head">
-        <h2>不停機健檢</h2>
-        <span className="muted small">
-          {UPTIME_AUDITED} 檢查 · {okCount} / {GAMES.length} 個作品沒有休眠問題
-        </span>
-      </div>
-      {groups.length === 0 ? (
-        <p className="empty">所有作品都不會因為閒置而停機 ✦</p>
-      ) : (
-        <ul className="uptime-cards">
-          {groups.map(({ note, games }) => (
-            <li key={note.label + note.detail} className={`uptime-card lvl-${note.level}`}>
-              <div className="uptime-card-head">
-                <i style={{ background: STATUS_COLORS[note.level] }} aria-hidden="true">
-                  {STATUS_EMOJI[note.level]}
-                </i>
-                <strong>{note.label}</strong>
-              </div>
-              <p>{note.detail}</p>
-              <div className="uptime-games">
-                {games.map((g) => (
-                  <button key={g.id} className="chip-btn" onClick={() => onOpen(g.id)} style={{ ['--game' as string]: g.color }}>
-                    <Emblem color={g.color} glyph={g.glyph} size={20} />
-                    {g.name}
-                  </button>
-                ))}
-              </div>
+    <>
+      <section className="block" aria-label="燈號一覽">
+        <h2 className="bar-title">燈號一覽</h2>
+        <ul className="status-rows">
+          {GAMES.map((g) => (
+            <li key={g.id}>
+              <button className="status-row" onClick={() => onSelect(g.id)}>
+                <span className="row-thumb">
+                  <Cover gameId={g.id} color={g.color} glyph={g.glyph} src={g.cover} />
+                </span>
+                <span className="row-name">{g.name}</span>
+                <StatusPill level={levels[g.id]} small />
+                <CoreLamps game={g} core={report ? coreChecks(report, g.id) : undefined} />
+              </button>
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="block" aria-label="不停機健檢">
+        <div className="section-head">
+          <h2 className="bar-title">不停機健檢</h2>
+          <span className="muted small">
+            {UPTIME_AUDITED} 檢查 · {okCount} / {GAMES.length} 個作品沒有休眠問題
+          </span>
+        </div>
+        {groups.length === 0 ? (
+          <p className="empty">所有作品都不會因為閒置而停機。</p>
+        ) : (
+          <ul className="uptime-cards">
+            {groups.map(({ note, games }) => (
+              <li key={note.label + note.detail} className={`uptime-card lvl-${note.level}`}>
+                <strong>
+                  <i style={{ background: STATUS_COLORS[note.level] }} aria-hidden="true">
+                    {STATUS_EMOJI[note.level]}
+                  </i>
+                  {note.label}
+                </strong>
+                <p>{note.detail}</p>
+                <div className="chips">
+                  {games.map((g) => (
+                    <button key={g.id} className="chip chip-btn" onClick={() => onSelect(g.id)}>
+                      {g.name}
+                    </button>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {report?.platforms && (
+        <section className="block" aria-label="平台狀態">
+          <h2 className="bar-title">平台狀態</h2>
+          <div className="chips">
+            {SERVICE_KEYS.map((k) => {
+              const p = report.platforms![k];
+              return (
+                <a key={k} className="chip platform" href={p.link} target="_blank" rel="noreferrer" title={p.detail}>
+                  <i style={{ background: STATUS_COLORS[p.level] }} aria-hidden="true" />
+                  {SERVICE_LABELS[k]}
+                  <span className="sr-only">：{STATUS_LABELS[p.level]}</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
       )}
-    </section>
+    </>
   );
-}
-
-function HeroFallback({ color, glyph }: { color: string; glyph: string }) {
-  return (
-    <div className="hero-fallback">
-      <Emblem color={color} glyph={glyph} size={160} />
-    </div>
-  );
-}
-
-/** If WebGL is unavailable the hero falls back to the emblem instead of breaking the page. */
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
 }
 
 function StatusNote({ state }: { state: ReturnType<typeof useStatus>['state'] }) {
@@ -321,7 +355,7 @@ function StatusNote({ state }: { state: ReturnType<typeof useStatus>['state'] })
   if (state.kind === 'missing')
     return (
       <p className="checked warn">
-        還沒有 status.json。請執行 <code>npm run status</code>。
+        還沒有檢查結果（status.json）。執行 <code>npm run status</code> 後燈號才會亮。
       </p>
     );
   return <p className="checked warn">讀取狀態失敗：{state.message}</p>;

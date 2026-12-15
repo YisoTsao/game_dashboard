@@ -13,7 +13,8 @@ import type { Game, UptimeNote } from '../types';
  * - A core check with nothing to test with shows as "unknown" (grey) and the drawer says what to fill in.
  * - `tokenEnv` lets one project use a different API key, e.g. a Supabase project that lives
  *   in another account.
- * - `color` and `glyph` are the game's art: crystal colour in the hero, card gradient, emblem character.
+ * - `color` and `glyph` are the game's key colour and emblem character; `tags` are the genre words on its card.
+ * - Cover art is drawn per game in src/art/covers.tsx; set `cover` to use a screenshot from public/ instead.
  * - `uptime` is the hand-written "keep it running" audit shown in the drawer (see UPTIME_AUDITED).
  *
  * Mapping confirmed by Yiso on 2026-11-19. Games marked `confirmed: false` were added on
@@ -50,6 +51,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#5FD39A',
     glyph: '霧',
+    tags: ['3D', '冒險', '開放世界'],
     playUrl: 'https://mistwood.yisoapp.com/',
     repo: 'YisoTsao/misty-forest',
     services: {
@@ -82,6 +84,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#5AB8F0',
     glyph: '方',
+    tags: ['3D', '方塊'],
     playUrl: 'https://yisotsao.github.io/sky-cube-island/',
     repo: 'YisoTsao/sky-cube-island',
     services: {
@@ -98,6 +101,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#F2706B',
     glyph: '棋',
+    tags: ['棋牌', '多人對戰'],
     // Moved to the yisoapp.com domain on 2026-12-15 (Vercel project xiangqi-good).
     // The old web-rose-sigma-54.vercel.app address still works but is no longer the main one.
     playUrl: 'https://twilight.yisoapp.com/',
@@ -133,6 +137,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#FF9F43',
     glyph: '車',
+    tags: ['賽車', '街機'],
     playUrl: 'https://pixel-motor-mayhem.vercel.app/',
     repo: 'YisoTsao/pixel-motor-mayhem',
     services: {
@@ -148,6 +153,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#E58BD8',
     glyph: '貓',
+    tags: ['消除', '解謎', '休閒'],
     playUrl: 'https://parcelpopexpress.vercel.app/',
     repo: 'YisoTsao/parcel_pop_express',
     services: {
@@ -163,6 +169,7 @@ export const GAMES: Game[] = [
     kind: 'game',
     color: '#9D8CFF',
     glyph: '星',
+    tags: ['魔女', 'Unity'],
     playUrl: 'https://starbind-witch.vercel.app/',
     repo: 'YisoTsao/starbind-witch',
     services: {
@@ -178,6 +185,7 @@ export const GAMES: Game[] = [
     kind: 'web',
     color: '#F5C84C',
     glyph: '卡',
+    tags: ['健康', '工具'],
     playUrl: 'https://calo-circle.yisoapp.com/',
     repo: 'YisoTsao/calorie-count',
     services: {
@@ -210,6 +218,7 @@ export const GAMES: Game[] = [
     kind: 'web',
     color: '#B38BFF',
     glyph: '∞',
+    tags: ['宇宙', '互動'],
     playUrl: 'https://infinity-web-source.yisoapp.com/cosmos/',
     repo: 'YisoTsao/infinity-web-source',
     services: {
@@ -229,6 +238,7 @@ export const GAMES: Game[] = [
     kind: 'web',
     color: '#FF8FB8',
     glyph: '旅',
+    tags: ['旅遊', '行程'],
     playUrl: 'https://yisotsao.github.io/tokyo-trip/',
     repo: 'YisoTsao/tokyo-trip',
     services: {

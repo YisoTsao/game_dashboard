@@ -1,48 +1,42 @@
-import type { CoreCheck, Game, ServiceStatus, StatusLevel } from '../types';
-import { CoreLamps, StatusPill, playLabel } from './bits';
-import { Emblem } from './Emblem';
+import { Cover } from '../art/covers';
+import { STATUS_COLORS, STATUS_LABELS } from '../theme';
+import type { Game, StatusLevel } from '../types';
+import { Icon } from './icons';
 
 interface Props {
   game: Game;
   level: StatusLevel;
-  core?: Record<CoreCheck, ServiceStatus | undefined>;
-  featured: boolean;
-  onOpen: () => void;
+  selected: boolean;
+  onSelect: () => void;
 }
 
-/** One game in the library grid: key art, emblem, light and the three lamps. */
-export function GameCard({ game, level, core, featured, onOpen }: Props) {
-  const paused = Object.values(core ?? {}).some((s) => s?.paused);
+/** One game in the library grid: cover art with the title on it, light, kind and tags. */
+export function GameCard({ game, level, selected, onSelect }: Props) {
   return (
-    <article className={`card lvl-${level} ${featured ? 'is-featured' : ''}`} style={{ ['--game' as string]: game.color }}>
-      <button className="card-hit" onClick={onOpen} aria-label={`查看 ${game.name} 的狀態`} />
-      <div className="card-art" aria-hidden="true">
-        <span className="card-art-glyph">{game.glyph}</span>
+    <article className={`card lvl-${level} ${selected ? 'is-selected' : ''}`} style={{ ['--game' as string]: game.color }}>
+      <button className="card-hit" onClick={onSelect} aria-pressed={selected} aria-label={`查看 ${game.name}`} />
+      <div className="card-cover">
+        <Cover gameId={game.id} color={game.color} glyph={game.glyph} src={game.cover} />
+        <span className="cover-title">{game.name}</span>
+        {!game.confirmed && <span className="card-flag">待確認</span>}
       </div>
       <div className="card-body">
-        <div className="card-head">
-          <Emblem color={game.color} glyph={game.glyph} size={48} />
-          <div className="card-title">
-            <h3>{game.name}</h3>
-            {game.tagline && <p>{game.tagline}</p>}
-          </div>
+        <div>
+          <h3>{game.name}</h3>
+          <p className="card-meta">
+            <span className="meta-status" style={{ color: STATUS_COLORS[level] }}>
+              <i style={{ background: STATUS_COLORS[level] }} aria-hidden="true" />
+              {STATUS_LABELS[level]}
+            </span>
+            <span>· {game.kind === 'game' ? '遊戲' : '網頁'}</span>
+            {game.tags && game.tags.length > 0 && <span>· {game.tags.join(' / ')}</span>}
+          </p>
         </div>
-        <div className="card-row">
-          <StatusPill level={level} paused={paused} small />
-          <span className="tag">{game.kind === 'game' ? '遊戲' : '網頁'}</span>
-          {!game.confirmed && <span className="tag tag-todo">待確認</span>}
-        </div>
-        <CoreLamps game={game} core={core} />
-        <div className="card-actions">
-          {game.playUrl && (
-            <a className="btn btn-play" href={game.playUrl} target="_blank" rel="noreferrer">
-              ▶ {playLabel(game)}
-            </a>
-          )}
-          <button className="btn btn-ghost" onClick={onOpen}>
-            詳情
-          </button>
-        </div>
+        {game.playUrl && (
+          <a className="icon-btn card-open" href={game.playUrl} target="_blank" rel="noreferrer" aria-label={`開啟 ${game.name}`}>
+            <Icon name="external" />
+          </a>
+        )}
       </div>
     </article>
   );

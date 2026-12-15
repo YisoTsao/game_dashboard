@@ -1,8 +1,8 @@
-# Yiso Arcade 遊戲大廳
+# Yiso Arcade V2 遊戲大廳
 
-A night-sky game hall (React Three Fiber + Three.js + TypeScript) that lists Yiso's games, lets people jump straight into each one, and shows whether the services each one uses are working: Supabase, Resend, Render, Vercel, GitHub Actions and GitHub Pages. It also shows a hand-written "keep it running" audit (不停機健檢) of the keep-alive schedules and free-plan limits behind each game.
+A night-time game hall (React + TypeScript + Vite) that lists Yiso's games, lets people jump straight into each one, and shows whether the services each one uses are working: Supabase, Resend, Render, Vercel, GitHub Actions and GitHub Pages. It also shows a hand-written "keep it running" audit (不停機健檢) of the keep-alive schedules and free-plan limits behind each game.
 
-The look is "Starlight Arcade": a 3D ring of glowing crystals (one per game) above a dark starfield, with gem emblems, game cards and a status drawer. See [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md).
+The page has a top menu (總覽 / 遊戲 / 網頁 / 服務監控), a hero banner that cycles through every project, a searchable grid of illustrated game cards, and a 專案資訊 panel on the right with the selected game's services, deployment details and latest check. Every game has its own cover art, drawn in SVG (free, no image files). See [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md).
 
 `docs/images/preview.png` still shows the old cartoon-island design.
 
@@ -24,9 +24,9 @@ Other scripts: `npm test` (unit tests for the checks), `npm run build`, `npm run
 src/data/games.ts      the game list and which services each game uses  <- edit this
 scripts/check-status.ts runs the checks in Node, writes public/status.json
 src/status/checks.ts   one check per service
-src/scene/CrystalOrbit.tsx  the 3D hero: one crystal per game on a rotating ring (R3F, lazy-loaded)
-src/ui/                cards, drawer, emblems, status pills and lamps
-src/App.tsx            page layout: top bar, hero carousel, library, uptime board
+src/art/covers.tsx     cover art for each game, drawn in SVG
+src/ui/                game card, 專案資訊 panel, icons, status pills and lamps
+src/App.tsx            page layout: top menu, hero banner, library, 服務監控 view
 .github/workflows/status.yml  runs the check every 30 min and deploys to GitHub Pages
 ```
 
@@ -85,7 +85,7 @@ See `.env.example` for where to create each key.
 
 ## Adding a game
 
-Add an entry to `GAMES` in `src/data/games.ts` with a key `color` and a one-character `glyph` for its emblem. Leave out services the game does not use. Set `confirmed: true` once the mapping is right. Add `uptime` notes for anything that can make it sleep (a Render free instance, a Supabase free project, a keep-alive workflow).
+Add an entry to `GAMES` in `src/data/games.ts` with a key `color`, a one-character `glyph` and genre `tags`. Then either add a scene for it in `src/art/covers.tsx`, or put a screenshot in `public/covers/` and set `cover: 'covers/<file>'`. Leave out services the game does not use. Set `confirmed: true` once the mapping is right. Add `uptime` notes for anything that can make it sleep (a Render free instance, a Supabase free project, a keep-alive workflow).
 
 ## Keeping games running (不停機健檢)
 

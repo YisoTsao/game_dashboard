@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hasScene } from '../src/art/covers';
 import { GAMES } from '../src/data/games';
 
 describe('GAMES', () => {
@@ -22,5 +23,9 @@ describe('GAMES', () => {
     const hall = GAMES.find((g) => g.id === 'xiangqi-arena');
     expect(hall?.playUrl).toBe('https://twilight.yisoapp.com/');
     expect(JSON.stringify(GAMES)).not.toContain('web-rose-sigma-54');
+  });
+
+  it('gives every game its own cover art or a cover image', () => {
+    for (const g of GAMES) expect(hasScene(g.id) || !!g.cover, g.id).toBe(true);
   });
 });

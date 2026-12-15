@@ -1,0 +1,595 @@
+import { useId, type ReactNode } from 'react';
+
+/**
+ * Cover art for every game, drawn in SVG so it is free, sharp at any size and needs no image files.
+ * Each scene is 640×360 (16:9). The game's title is laid over it in HTML, not drawn here.
+ * To use a real screenshot or illustration instead, set `cover` on the game in src/data/games.ts.
+ */
+
+type Scene = (id: (name: string) => string) => ReactNode;
+
+/** Deterministic pseudo-random numbers, so stars and leaves land in the same place every render. */
+function rand(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function stars(seed: number, count: number, maxY: number, color = '#fff') {
+  const r = rand(seed);
+  return Array.from({ length: count }, (_, i) => (
+    <circle key={i} cx={r() * 640} cy={r() * maxY} r={r() * 1.4 + 0.3} fill={color} opacity={r() * 0.7 + 0.3} />
+  ));
+}
+
+/** A row of pine trees along a baseline. */
+function pines(seed: number, y: number, h: number, color: string, gap = 34) {
+  const r = rand(seed);
+  const out: ReactNode[] = [];
+  for (let x = -20; x < 680; x += gap * (0.6 + r() * 0.8)) {
+    const th = h * (0.7 + r() * 0.6);
+    const w = th * 0.42;
+    out.push(<path key={x} d={`M${x} ${y - th} L${x + w / 2} ${y} L${x - w / 2} ${y} Z`} fill={color} />);
+  }
+  return out;
+}
+
+const mistyForest: Scene = (id) => (
+  <>
+    <defs>
+      <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#0d1b3d" />
+        <stop offset="0.55" stopColor="#1f5a6b" />
+        <stop offset="1" stopColor="#7fd6b0" />
+      </linearGradient>
+      <radialGradient id={id('moon')}>
+        <stop offset="0" stopColor="#fffbe6" />
+        <stop offset="0.35" stopColor="#fff3b0" stopOpacity="0.8" />
+        <stop offset="1" stopColor="#fff3b0" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={id('mist')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#d9fff0" stopOpacity="0" />
+        <stop offset="0.5" stopColor="#d9fff0" stopOpacity="0.45" />
+        <stop offset="1" stopColor="#d9fff0" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id={id('lamp')}>
+        <stop offset="0" stopColor="#ffe28a" />
+        <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+    {stars(3, 70, 170)}
+    <circle cx="470" cy="80" r="90" fill={`url(#${id('moon')})`} />
+    <circle cx="470" cy="80" r="26" fill="#fffbe6" />
+    {pines(11, 250, 150, '#1b4a5a', 30)}
+    <rect y="170" width="640" height="90" fill={`url(#${id('mist')})`} />
+    {pines(7, 300, 170, '#123544', 40)}
+    <rect y="230" width="640" height="80" fill={`url(#${id('mist')})`} />
+    <path d="M0 360 L0 300 Q160 270 320 300 T640 290 L640 360 Z" fill="#0b2430" />
+    {pines(5, 362, 210, '#081a22', 70)}
+    {/* Traveller with a lantern on the path */}
+    <path d="M250 360 Q320 300 395 300 Q470 300 520 360 Z" fill="#164050" opacity="0.8" />
+    <circle cx="368" cy="286" r="40" fill={`url(#${id('lamp')})`} />
+    <g transform="translate(352 262)">
+      <path d="M8 0 C14 0 17 6 16 12 L20 34 L-2 34 L2 12 C1 6 3 0 8 0 Z" fill="#f2f6ff" />
+      <path d="M8 -9 L18 4 L-2 4 Z" fill="#4a7fd4" />
+      <circle cx="8" cy="6" r="5" fill="#ffe2c4" />
+      <line x1="16" y1="16" x2="22" y2="22" stroke="#33333a" strokeWidth="2" />
+      <circle cx="22" cy="25" r="4" fill="#ffe28a" />
+    </g>
+    {(() => {
+      const r = rand(29);
+      return Array.from({ length: 26 }, (_, i) => (
+        <circle key={i} cx={r() * 640} cy={150 + r() * 200} r={r() * 2 + 1} fill="#c9ff9e" opacity={r() * 0.6 + 0.4} />
+      ));
+    })()}
+  </>
+);
+
+/** One isometric cube: top, left and right faces. */
+function cube(x: number, y: number, s: number, top: string, left: string, right: string, key: string) {
+  const h = s / 2;
+  return (
+    <g key={key}>
+      <path d={`M${x} ${y} L${x + s} ${y + h} L${x} ${y + s} L${x - s} ${y + h} Z`} fill={top} />
+      <path d={`M${x - s} ${y + h} L${x} ${y + s} L${x} ${y + s * 2} L${x - s} ${y + h + s} Z`} fill={left} />
+      <path d={`M${x + s} ${y + h} L${x} ${y + s} L${x} ${y + s * 2} L${x + s} ${y + h + s} Z`} fill={right} />
+    </g>
+  );
+}
+
+const skyCubeIsland: Scene = (id) => {
+  const s = 26;
+  const blocks: ReactNode[] = [];
+  // A 5×5 grass platform, drawn back to front, with a dirt layer under it.
+  for (let row = 0; row < 5; row++)
+    for (let col = 0; col < 5; col++) {
+      const x = 320 + (col - row) * s;
+      const y = 120 + (col + row) * (s / 2);
+      blocks.push(cube(x, y + s, s, '#8a5a3a', '#6b4329', '#7d4f31', `d${row}${col}`));
+      blocks.push(cube(x, y, s, '#6fdc6a', '#8a5a3a', '#a06a43', `g${row}${col}`));
+    }
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3a8fe0" />
+          <stop offset="1" stopColor="#bfe8ff" />
+        </linearGradient>
+        <linearGradient id={id('fall')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#bdf0ff" />
+          <stop offset="1" stopColor="#bdf0ff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+      {[
+        [80, 90, 1],
+        [540, 60, 1.3],
+        [560, 260, 0.9],
+        [110, 280, 1.1],
+      ].map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`} fill="#fff" opacity="0.92">
+          <ellipse cx="0" cy="0" rx="46" ry="16" />
+          <ellipse cx="-18" cy="-10" rx="22" ry="16" />
+          <ellipse cx="14" cy="-14" rx="26" ry="20" />
+        </g>
+      ))}
+      <path d="M320 300 L240 250 L320 340 L400 250 Z" fill="#6b4329" opacity="0.9" />
+      {blocks}
+      <rect x="392" y="230" width="14" height="120" fill={`url(#${id('fall')})`} />
+      {/* A tree and a little house on top */}
+      {cube(268, 92, 16, '#2fb35a', '#23894a', '#2a9e52', 't1')}
+      {cube(268, 74, 16, '#3cc867', '#23894a', '#2a9e52', 't2')}
+      <rect x="265" y="122" width="6" height="16" fill="#6b4329" />
+      {cube(364, 118, 18, '#ff7a6b', '#f2efe6', '#dcd6c8', 'h')}
+      <rect x="360" y="150" width="7" height="10" fill="#6b4329" />
+      {cube(230, 60, 10, '#ffe066', '#e0b93c', '#f0c94a', 'c1')}
+      {cube(430, 70, 10, '#7fe8ff', '#4bb9d9', '#5fcbe9', 'c2')}
+    </>
+  );
+};
+
+const xiangqiArena: Scene = (id) => {
+  const piece = (x: number, y: number, t: string, red: boolean, r = 30) => (
+    <g key={t + x} transform={`translate(${x} ${y})`}>
+      <ellipse cx="0" cy={r * 0.32} rx={r} ry={r * 0.42} fill="#6b3a1f" />
+      <circle r={r} fill="#f6e2b8" stroke="#c99a5b" strokeWidth="3" />
+      <circle r={r * 0.78} fill="none" stroke={red ? '#c8262d' : '#222'} strokeWidth="2" />
+      <text textAnchor="middle" dominantBaseline="central" fontSize={r * 0.95} fontWeight={900} fill={red ? '#c8262d' : '#222'}>
+        {t}
+      </text>
+    </g>
+  );
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('bg')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3b0d18" />
+          <stop offset="1" stopColor="#8e2430" />
+        </linearGradient>
+        <linearGradient id={id('board')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#d9a35e" />
+          <stop offset="1" stopColor="#a86a2f" />
+        </linearGradient>
+        <radialGradient id={id('glow')}>
+          <stop offset="0" stopColor="#ffcf6b" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ffcf6b" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+      {/* Lanterns */}
+      {[90, 550].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="70" r="70" fill={`url(#${id('glow')})`} />
+          <line x1={x} y1="0" x2={x} y2="40" stroke="#ffcf6b" strokeWidth="2" />
+          <ellipse cx={x} cy="72" rx="26" ry="32" fill="#e8343d" />
+          <rect x={x - 12} y="38" width="24" height="6" fill="#ffcf6b" />
+          <rect x={x - 12} y="100" width="24" height="6" fill="#ffcf6b" />
+        </g>
+      ))}
+      {/* Board in perspective */}
+      <path d="M150 170 L490 170 L620 360 L20 360 Z" fill={`url(#${id('board')})`} />
+      <g stroke="#6b3a1f" strokeWidth="2" opacity="0.7">
+        {Array.from({ length: 9 }, (_, i) => {
+          const t = i / 8;
+          return <line key={`v${i}`} x1={150 + t * 340} y1="180" x2={20 + 600 * t + (t - 0.5) * 0} y2="360" />;
+        })}
+        {[180, 200, 224, 252, 284, 320, 360].map((y) => {
+          const t = (y - 170) / 190;
+          return <line key={`h${y}`} x1={150 - t * 130} y1={y} x2={490 + t * 130} y2={y} />;
+        })}
+      </g>
+      {piece(230, 250, '帥', true, 32)}
+      {piece(410, 225, '將', false, 26)}
+      {piece(330, 315, '炮', true, 36)}
+      {piece(500, 290, '車', false, 34)}
+      {/* Mahjong tile and a playing card */}
+      <g transform="translate(70 200) rotate(-12)">
+        <rect width="56" height="76" rx="8" fill="#2f8f5b" />
+        <rect y="-6" width="56" height="74" rx="8" fill="#fbf6e9" stroke="#d6cbb0" />
+        <text x="28" y="32" textAnchor="middle" dominantBaseline="central" fontSize="40" fontWeight={900} fill="#c8262d">
+          中
+        </text>
+      </g>
+      <g transform="translate(540 150) rotate(14)">
+        <rect width="58" height="82" rx="7" fill="#fff" stroke="#ddd" />
+        <text x="10" y="22" fontSize="18" fontWeight={800} fill="#c8262d">
+          A
+        </text>
+        <path d="M29 34 C22 26 14 36 29 52 C44 36 36 26 29 34 Z" fill="#c8262d" />
+      </g>
+    </>
+  );
+};
+
+const driftfizz: Scene = (id) => (
+  <>
+    <defs>
+      <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2a1050" />
+        <stop offset="0.55" stopColor="#c23c86" />
+        <stop offset="1" stopColor="#ff9a5a" />
+      </linearGradient>
+      <linearGradient id={id('sun')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffe46b" />
+        <stop offset="1" stopColor="#ff6a6a" />
+      </linearGradient>
+      <linearGradient id={id('road')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#3a2a5a" />
+        <stop offset="1" stopColor="#1a1230" />
+      </linearGradient>
+      <radialGradient id={id('smoke')}>
+        <stop offset="0" stopColor="#f6d9ff" stopOpacity="0.9" />
+        <stop offset="1" stopColor="#f6d9ff" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+    {stars(17, 30, 90)}
+    <circle cx="430" cy="160" r="70" fill={`url(#${id('sun')})`} />
+    {[150, 165, 178, 190, 200].map((y, i) => (
+      <rect key={y} x="350" y={y} width="160" height={2 + i} fill="#c23c86" />
+    ))}
+    <path d="M0 200 L80 140 L150 185 L240 120 L330 190 L420 150 L520 195 L600 140 L640 170 L640 230 L0 230 Z" fill="#3a1450" />
+    <path d="M0 230 L100 190 L200 225 L300 200 L420 230 L520 205 L640 230 L640 250 L0 250 Z" fill="#24103a" />
+    {/* Curving road */}
+    <path d="M-20 360 Q200 230 640 250 L640 300 Q260 290 140 360 Z" fill={`url(#${id('road')})`} />
+    <path d="M60 350 Q240 262 640 272" stroke="#ffd36e" strokeWidth="3" strokeDasharray="18 16" fill="none" />
+    <path d="M640 250 Q260 236 -10 352" stroke="#ff5fa2" strokeWidth="2" fill="none" opacity="0.7" />
+    {/* Drift smoke */}
+    {[
+      [150, 300, 50],
+      [200, 280, 40],
+      [110, 320, 60],
+    ].map(([x, y, r]) => (
+      <circle key={x} cx={x} cy={y} r={r} fill={`url(#${id('smoke')})`} />
+    ))}
+    {/* The car */}
+    <g transform="translate(250 228)">
+      <ellipse cx="90" cy="72" rx="100" ry="10" fill="#000" opacity="0.35" />
+      <path d="M0 50 L16 30 L70 18 L120 16 L160 28 L188 40 L192 58 L182 66 L10 66 Z" fill="#ff7a2f" />
+      <path d="M62 22 L80 6 L128 6 L148 24 Z" fill="#2a1a3a" />
+      <path d="M86 9 L124 9 L138 22 L82 22 Z" fill="#7fe8ff" opacity="0.6" />
+      <rect x="20" y="40" width="160" height="5" fill="#4fd8ff" />
+      <circle cx="44" cy="64" r="15" fill="#1a1230" />
+      <circle cx="44" cy="64" r="7" fill="#c9c9d6" />
+      <circle cx="152" cy="64" r="15" fill="#1a1230" />
+      <circle cx="152" cy="64" r="7" fill="#c9c9d6" />
+      <rect x="182" y="40" width="10" height="7" rx="2" fill="#fff6c4" />
+    </g>
+  </>
+);
+
+const meowExpress: Scene = (id) => {
+  const box = (x: number, y: number, w: number, c: string, k: string) => (
+    <g key={k} transform={`translate(${x} ${y})`}>
+      <rect width={w} height={w * 0.8} rx="4" fill={c} />
+      <rect x={w * 0.42} width={w * 0.16} height={w * 0.8} fill="#fff" opacity="0.5" />
+      <rect width={w} height={w * 0.16} fill="#000" opacity="0.12" />
+    </g>
+  );
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8fe3ff" />
+          <stop offset="1" stopColor="#d8ffd0" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+      <circle cx="560" cy="70" r="34" fill="#fff3a6" />
+      <path d="M0 250 Q160 200 320 240 T640 220 L640 360 L0 360 Z" fill="#7ccf6a" />
+      <path d="M0 290 Q200 260 400 290 T640 280 L640 360 L0 360 Z" fill="#5fb35a" />
+      {/* Post office */}
+      <g transform="translate(430 120)">
+        <path d="M-10 60 L80 0 L170 60 Z" fill="#e2604f" />
+        <rect y="58" width="160" height="110" fill="#fbe7c6" />
+        <rect x="60" y="100" width="40" height="68" fill="#8a5a3a" />
+        <rect x="16" y="84" width="30" height="26" fill="#9fd8ff" stroke="#8a5a3a" strokeWidth="3" />
+        <rect x="114" y="84" width="30" height="26" fill="#9fd8ff" stroke="#8a5a3a" strokeWidth="3" />
+        <rect x="40" y="64" width="80" height="18" rx="4" fill="#3b7dd8" />
+        <text x="80" y="74" textAnchor="middle" dominantBaseline="central" fontSize="12" fontWeight={800} fill="#fff">
+          物流局
+        </text>
+      </g>
+      {/* Conveyor with parcels */}
+      <rect x="40" y="276" width="330" height="16" rx="8" fill="#5a5f73" />
+      {[60, 110, 160, 210, 260, 310, 350].map((x) => (
+        <circle key={x} cx={x} cy="284" r="6" fill="#9aa0b5" />
+      ))}
+      {box(60, 238, 46, '#e0a35e', 'b1')}
+      {box(120, 230, 54, '#f2c94c', 'b2')}
+      {box(290, 240, 44, '#ff8fb8', 'b3')}
+      {/* Cat carrying a parcel */}
+      <g transform="translate(200 160)">
+        <ellipse cx="40" cy="112" rx="44" ry="8" fill="#000" opacity="0.15" />
+        <path d="M10 70 Q0 110 20 112 L62 112 Q80 110 70 70 Z" fill="#ffb347" />
+        <circle cx="40" cy="48" r="34" fill="#ffb347" />
+        <path d="M14 30 L12 0 L36 20 Z M66 30 L68 0 L44 20 Z" fill="#ffb347" />
+        <path d="M18 24 L17 8 L30 20 Z M62 24 L63 8 L50 20 Z" fill="#ff8fb8" />
+        <circle cx="28" cy="48" r="5" fill="#2a1a3a" />
+        <circle cx="52" cy="48" r="5" fill="#2a1a3a" />
+        <path d="M36 60 Q40 64 44 60" stroke="#2a1a3a" strokeWidth="2" fill="none" />
+        <path d="M6 54 L-10 50 M6 60 L-10 62 M74 54 L90 50 M74 60 L90 62" stroke="#2a1a3a" strokeWidth="1.5" />
+        <rect x="-4" y="54" width="22" height="10" rx="5" fill="#ff9f43" transform="rotate(-20 8 58)" />
+        <path d="M70 90 Q100 90 96 60" stroke="#ffb347" strokeWidth="10" strokeLinecap="round" fill="none" />
+        {box(10, 74, 60, '#c98a4b', 'carry')}
+      </g>
+    </>
+  );
+};
+
+const starbindWitch: Scene = (id) => (
+  <>
+    <defs>
+      <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#120a35" />
+        <stop offset="0.6" stopColor="#3d2a8a" />
+        <stop offset="1" stopColor="#9d6bd9" />
+      </linearGradient>
+      <radialGradient id={id('magic')}>
+        <stop offset="0" stopColor="#fff4ff" stopOpacity="0.9" />
+        <stop offset="0.4" stopColor="#d9a6ff" stopOpacity="0.5" />
+        <stop offset="1" stopColor="#d9a6ff" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+    {stars(41, 110, 260)}
+    {/* Constellation */}
+    <g stroke="#cfe0ff" strokeWidth="1.2" opacity="0.8" fill="#fff">
+      <polyline points="70,60 130,40 180,80 240,55 280,100" fill="none" />
+      {[
+        [70, 60],
+        [130, 40],
+        [180, 80],
+        [240, 55],
+        [280, 100],
+      ].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r="3" />
+      ))}
+    </g>
+    <path d="M520 40 A60 60 0 1 0 580 130 A48 48 0 1 1 520 40 Z" fill="#fff3c4" />
+    {/* Castle silhouette */}
+    <path d="M0 360 L0 270 L40 270 L40 230 L60 210 L80 230 L80 280 L140 280 L140 250 L170 220 L200 250 L200 300 L260 300 L300 330 L640 310 L640 360 Z" fill="#1a1042" />
+    <rect x="52" y="240" width="8" height="12" fill="#ffd36e" />
+    <rect x="162" y="260" width="8" height="12" fill="#ffd36e" />
+    {/* Magic circle */}
+    <g transform="translate(400 250)">
+      <circle r="90" fill={`url(#${id('magic')})`} />
+      <ellipse rx="84" ry="24" fill="none" stroke="#e8c8ff" strokeWidth="2" />
+      <ellipse rx="64" ry="18" fill="none" stroke="#e8c8ff" strokeWidth="1.5" strokeDasharray="4 6" />
+      <path d="M0 -20 L18 12 L-18 12 Z" fill="none" stroke="#fff" strokeWidth="1.5" />
+    </g>
+    {/* Witch on a broom */}
+    <g transform="translate(330 120) rotate(-10)">
+      <line x1="-40" y1="70" x2="130" y2="70" stroke="#8a5a3a" strokeWidth="6" strokeLinecap="round" />
+      <path d="M-40 70 L-80 52 L-84 70 L-80 88 Z" fill="#e0b85e" />
+      <path d="M30 70 Q40 30 60 26 Q80 30 82 70 Z" fill="#2b1e5e" />
+      <circle cx="58" cy="20" r="14" fill="#ffe2c4" />
+      <path d="M44 16 Q58 -2 74 14 L84 34 Q70 24 58 24 Z" fill="#e8e0ff" />
+      <path d="M30 10 L86 10 L66 4 L58 -44 L46 2 Z" fill="#3a2a7a" />
+      <rect x="46" y="2" width="22" height="5" fill="#ffd36e" />
+      <circle cx="132" cy="70" r="8" fill="#fff4ff" />
+    </g>
+    {(() => {
+      const r = rand(77);
+      return Array.from({ length: 14 }, (_, i) => (
+        <path
+          key={i}
+          transform={`translate(${200 + r() * 300} ${150 + r() * 120}) scale(${r() * 0.6 + 0.4})`}
+          d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z"
+          fill="#ffe9a6"
+        />
+      ));
+    })()}
+  </>
+);
+
+const calorieCount: Scene = (id) => (
+  <>
+    <defs>
+      <linearGradient id={id('bg')} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#ffe9a6" />
+        <stop offset="1" stopColor="#ffb26b" />
+      </linearGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+    {(() => {
+      const r = rand(5);
+      return Array.from({ length: 18 }, (_, i) => (
+        <circle key={i} cx={r() * 640} cy={r() * 360} r={r() * 10 + 4} fill="#fff" opacity="0.25" />
+      ));
+    })()}
+    {/* Plate */}
+    <ellipse cx="300" cy="300" rx="170" ry="28" fill="#000" opacity="0.12" />
+    <circle cx="300" cy="190" r="130" fill="#fff" />
+    <circle cx="300" cy="190" r="104" fill="#f4f1ea" />
+    <path d="M300 190 L300 86 A104 104 0 0 1 398 222 Z" fill="#7ccf6a" />
+    <path d="M300 190 L398 222 A104 104 0 0 1 230 268 Z" fill="#f2706b" />
+    <path d="M300 190 L230 268 A104 104 0 0 1 300 86 Z" fill="#f5c84c" />
+    <circle cx="300" cy="190" r="40" fill="#fff" />
+    <text x="300" y="184" textAnchor="middle" fontSize="22" fontWeight={900} fill="#d9662b">
+      520
+    </text>
+    <text x="300" y="206" textAnchor="middle" fontSize="12" fontWeight={700} fill="#a06a43">
+      kcal
+    </text>
+    {/* Fork and spoon */}
+    <g fill="#c9c9d6">
+      <rect x="128" y="90" width="10" height="190" rx="5" />
+      <rect x="120" y="70" width="4" height="40" rx="2" />
+      <rect x="131" y="70" width="4" height="40" rx="2" />
+      <rect x="142" y="70" width="4" height="40" rx="2" />
+      <rect x="462" y="130" width="10" height="150" rx="5" />
+      <ellipse cx="467" cy="104" rx="20" ry="32" />
+    </g>
+    {/* Progress rings */}
+    {[
+      [560, 90, '#7ccf6a', 0.7],
+      [560, 190, '#f2706b', 0.45],
+      [560, 290, '#5ab8f0', 0.85],
+    ].map(([x, y, c, p]) => (
+      <g key={String(y)} transform={`translate(${x} ${y}) rotate(-90)`}>
+        <circle r="28" fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="9" />
+        <circle r="28" fill="none" stroke={c as string} strokeWidth="9" strokeDasharray={`${(p as number) * 176} 176`} strokeLinecap="round" />
+      </g>
+    ))}
+  </>
+);
+
+const infinityWeb: Scene = (id) => (
+  <>
+    <defs>
+      <radialGradient id={id('bg')} cx="0.5" cy="0.5" r="0.7">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.12" stopColor="#c7a6ff" />
+        <stop offset="0.5" stopColor="#3a1f7a" />
+        <stop offset="1" stopColor="#0b0a1f" />
+      </radialGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+    {stars(61, 90, 360)}
+    {/* Nested browser windows falling into the centre */}
+    {Array.from({ length: 9 }, (_, i) => {
+      const k = Math.pow(0.72, i);
+      const w = 560 * k;
+      const h = 300 * k;
+      const hue = ['#ff5fa2', '#9d8cff', '#4fd8ff', '#ffd36e'][i % 4];
+      return (
+        <g key={i} transform={`translate(${320 - w / 2} ${180 - h / 2}) rotate(${i * 4} ${w / 2} ${h / 2})`}>
+          <rect width={w} height={h} rx={12 * k} fill="none" stroke={hue} strokeWidth={Math.max(1, 4 * k)} opacity={0.9 - i * 0.07} />
+          <rect width={w} height={22 * k} rx={12 * k} fill={hue} opacity={0.35 - i * 0.03} />
+          {[0, 1, 2].map((d) => (
+            <circle key={d} cx={(16 + d * 14) * k} cy={11 * k} r={4 * k} fill={hue} />
+          ))}
+        </g>
+      );
+    })}
+    <text x="320" y="190" textAnchor="middle" dominantBaseline="central" fontSize="64" fontWeight={900} fill="#fff" opacity="0.9">
+      ∞
+    </text>
+  </>
+);
+
+const tokyoTrip: Scene = (id) => (
+  <>
+    <defs>
+      <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#6a7fd8" />
+        <stop offset="0.6" stopColor="#ffa6c1" />
+        <stop offset="1" stopColor="#ffd9b0" />
+      </linearGradient>
+    </defs>
+    <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+    <circle cx="140" cy="120" r="44" fill="#fff1d6" opacity="0.9" />
+    {/* Mount Fuji */}
+    <path d="M120 270 L300 90 Q320 76 340 90 L520 270 Z" fill="#5a6fb0" />
+    <path d="M260 130 L300 90 Q320 76 340 90 L380 130 L360 124 L340 138 L320 122 L300 138 L280 124 Z" fill="#fff" />
+    {/* City skyline */}
+    <g fill="#3a3a6a">
+      <rect x="0" y="240" width="40" height="120" />
+      <rect x="44" y="210" width="30" height="150" />
+      <rect x="560" y="200" width="34" height="160" />
+      <rect x="598" y="230" width="42" height="130" />
+      <path d="M520 360 L520 170 L528 120 L536 170 L536 360 Z" fill="#e2604f" />
+    </g>
+    {/* Torii gate */}
+    <g fill="#e2343d">
+      <rect x="230" y="210" width="180" height="14" rx="4" />
+      <rect x="244" y="232" width="152" height="10" />
+      <rect x="262" y="220" width="14" height="140" />
+      <rect x="364" y="220" width="14" height="140" />
+    </g>
+    <path d="M0 330 Q320 300 640 330 L640 360 L0 360 Z" fill="#2a2a50" />
+    {/* Train */}
+    <g transform="translate(410 300)">
+      <rect width="200" height="34" rx="16" fill="#fff" />
+      <rect x="0" y="20" width="200" height="6" fill="#3b7dd8" />
+      {[30, 60, 90, 120, 150].map((x) => (
+        <rect key={x} x={x} y="8" width="20" height="10" rx="2" fill="#5a6fb0" />
+      ))}
+    </g>
+    {(() => {
+      const r = rand(13);
+      return Array.from({ length: 30 }, (_, i) => (
+        <ellipse key={i} cx={r() * 640} cy={r() * 300} rx="5" ry="3" fill="#ffd1e0" transform={`rotate(${r() * 180})`} opacity="0.9" />
+      ));
+    })()}
+  </>
+);
+
+/** A neutral fallback for a game added without its own scene. */
+const generic =
+  (color: string, glyph: string): Scene =>
+  (id) => (
+    <>
+      <defs>
+        <radialGradient id={id('bg')} cx="0.7" cy="0.3" r="0.9">
+          <stop offset="0" stopColor={color} />
+          <stop offset="1" stopColor="#120f33" />
+        </radialGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+      {stars(97, 60, 360)}
+      <text x="470" y="200" textAnchor="middle" dominantBaseline="central" fontSize="220" fontWeight={900} fill="#fff" opacity="0.25">
+        {glyph}
+      </text>
+    </>
+  );
+
+const SCENES: Record<string, Scene> = {
+  'misty-forest': mistyForest,
+  'sky-cube-island': skyCubeIsland,
+  'xiangqi-arena': xiangqiArena,
+  driftfizz,
+  'meow-express': meowExpress,
+  'starbind-witch': starbindWitch,
+  'calorie-count': calorieCount,
+  'infinity-web': infinityWeb,
+  'tokyo-trip': tokyoTrip,
+};
+
+export function hasScene(gameId: string) {
+  return gameId in SCENES;
+}
+
+interface Props {
+  gameId: string;
+  color: string;
+  glyph: string;
+  /** A real image (screenshot or illustration) to show instead of the drawn scene. */
+  src?: string;
+  className?: string;
+}
+
+export function Cover({ gameId, color, glyph, src, className }: Props) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  if (src) return <img className={className} src={src} alt="" loading="lazy" />;
+  const scene = SCENES[gameId] ?? generic(color, glyph);
+  return (
+    <svg className={className} viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {scene((n) => `${uid}-${n}`)}
+    </svg>
+  );
+}

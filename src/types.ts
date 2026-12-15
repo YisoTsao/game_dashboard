@@ -77,6 +77,13 @@ export interface Game {
   color: string;
   /** One character drawn on the game's emblem, e.g. "霧". */
   glyph: string;
+  /** Genre words shown on the card, e.g. ["3D", "冒險"]. */
+  tags?: string[];
+  /**
+   * Cover image (screenshot or illustration) under public/, e.g. "covers/misty-forest.webp".
+   * Without it the drawn scene in src/art/covers.tsx is used.
+   */
+  cover?: string;
   /** Where people play it or open it. Shown as the "enter" button. */
   playUrl?: string;
   repo?: string;
