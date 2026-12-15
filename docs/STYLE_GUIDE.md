@@ -33,7 +33,7 @@ Rubik for Latin and numbers, Noto Sans TC for Chinese. Titles 800–900; game ti
 
 ## Cover art
 
-`src/art/covers.tsx` draws one 16:9 scene per game in SVG: a sky, a few depth layers and one key object (the traveller in the misty forest, the floating cube island, the chess board with lanterns, the drifting car at sunset, the cat courier, the witch on her broom, the calorie plate, the infinite browser tunnel, Mount Fuji with a torii). Keep the left third fairly calm so the hero title reads over it. To use a real screenshot instead, put it in `public/covers/` and set `cover` on the game.
+`src/art/covers.tsx` draws one 16:9 scene per game in SVG: a sky, a few depth layers and one key object (the traveller in the misty forest, the floating cube island, the chess board with lanterns, the drifting car at sunset, the cat courier, the calorie plate, the infinite browser tunnel, Mount Fuji with a torii). Keep the left third fairly calm so the hero title reads over it. To use a real screenshot instead, put it in `public/covers/` and set `cover` on the game.
 
 ## Motion
 

@@ -43,7 +43,18 @@ export interface GameServices {
    * Render service. `url` is its public address (e.g. "https://my-api.onrender.com/healthz"), pinged
    * without a key. `serviceId` ("srv-...") plus RENDER_API_KEY adds suspended / deploy state.
    */
-  render?: { serviceId?: string; url?: string; tokenEnv?: string };
+  render?: {
+    serviceId?: string;
+    url?: string;
+    tokenEnv?: string;
+    /**
+     * true: this server is meant to stay awake (a keep-alive pings it). The check pings `url` and
+     * times the answer; a slow first answer means it was asleep, which shows as 注意.
+     * false/unset: the server may sleep on the free plan. The check never pings it (a ping would wake
+     * it and use free hours); it only asks the Render API whether it is suspended or its deploy failed.
+     */
+    keepAwake?: boolean;
+  };
   /** Vercel project name or id, and optional production URL for a ping fallback. */
   vercel?: { project: string; url?: string; tokenEnv?: string };
   /** GitHub repo "owner/name" and optional workflow file / branch filter. */
@@ -121,6 +132,8 @@ export const CORE_LABELS: Record<CoreCheck, string> = {
 
 export interface StatusReport {
   generatedAt: string;
+  /** Sample data for the design preview only, never written by the real check. */
+  demo?: boolean;
   games: Record<string, Record<ServiceKey, ServiceStatus>>;
   /** Is the game playable: its playUrl must answer HTTP 200 with a page (no key needed). */
   sites?: Record<string, ServiceStatus>;

@@ -47,11 +47,29 @@ export function coreChecks(report: StatusReport | undefined, gameId: string): Re
   return { playable: report?.sites?.[gameId], db: used(g?.supabase), render: used(g?.render) };
 }
 
-/** A game's light: green only when every core check it has is ok. Other services do not change it. */
+/**
+ * A game's light (燈號):
+ * - 正常 ok: the site opens, and every server or database it uses answers. A site with no server or
+ *   database is 正常 as soon as it opens.
+ * - 注意 warn: it works but something is off (a server that should stay awake was asleep, a deploy in
+ *   progress, a page that answers but is not a web page).
+ * - 異常 down: the site does not open, or a server or database it uses is down, failing or paused.
+ * - 未檢查 unknown: no check result yet, or nothing could be checked.
+ * A check that could not run (no key, shown grey as 未知) does not change the light, and a service the
+ * game does not use does not count. Other services (Vercel, GitHub) show in the panel only.
+ */
 export function gameLevel(report: StatusReport | undefined, gameId: string): StatusLevel {
   if (!report) return 'unknown';
   const checks = coreChecks(report, gameId);
   const levels = CORE_CHECKS.map((k) => checks[k]?.level).filter(Boolean) as StatusLevel[];
-  if (levels.length === 0) return 'unknown';
-  return worstLevel(levels);
+  const known = levels.filter((l) => l !== 'unknown');
+  if (known.length === 0) return 'unknown';
+  return worstLevel(known);
+}
+
+/** Hours since the report was written, or undefined without one. */
+export function reportAgeHours(report: StatusReport | undefined, now = Date.now()): number | undefined {
+  if (!report?.generatedAt) return undefined;
+  const t = Date.parse(report.generatedAt);
+  return Number.isNaN(t) ? undefined : (now - t) / 3_600_000;
 }

@@ -314,3 +314,7 @@ a.svc-go:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+.light-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.light-rules li { display: grid; grid-template-columns: 76px 1fr; align-items: start; gap: 12px; line-height: 1.6; color: var(--text-2, #c9c6f2); }
+.light-rules li > :first-child { justify-self: start; margin-top: 2px; }

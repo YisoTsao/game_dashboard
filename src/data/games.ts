@@ -17,6 +17,8 @@ import type { Game, UptimeNote } from '../types';
  * - Cover art is drawn per game in src/art/covers.tsx; set `cover` to use a screenshot from public/ instead.
  * - `uptime` is the hand-written "keep it running" audit shown in the drawer (see UPTIME_AUDITED).
  *
+ * Only web projects are listed (Unity builds such as Starbind Witch are left out, per Yiso on 2026-12-15).
+ *
  * Mapping confirmed by Yiso on 2026-11-19. Games marked `confirmed: false` were added on
  * 2026-12-15 from the Vercel team's project list and still need Yiso's confirmation.
  */
@@ -62,7 +64,8 @@ export const GAMES: Game[] = [
         publishableKey: 'sb_publishable_iDyxbRYaPdxnLe5dnqwGaw_fVzcFLlk',
       },
       resend: {}, // TODO: set `domain` to the sending domain to check its verification
-      render: { serviceId: 'srv-db8ec2m89jmc73d6mjc0', url: 'https://mistwood-server.yisoapp.com/' },
+      // The one server kept awake (Yiso, 2026-12-15: only 迷霧之森 stays on, free plan).
+      render: { serviceId: 'srv-db8ec2m89jmc73d6mjc0', url: 'https://mistwood-server.yisoapp.com/', keepAwake: true },
       vercel: { project: 'mistwood', url: 'https://mistwood.yisoapp.com/' },
       githubActions: { repo: 'YisoTsao/misty-forest' },
     },
@@ -115,6 +118,7 @@ export const GAMES: Game[] = [
         publishableKey: 'sb_publishable__d16FrMDRlU8wIbI1IB77w_LZYvT_b2',
       },
       // Render service "xiangqi-arena-game-server", at Render's default address (no custom domain yet).
+      // Allowed to sleep, so the check never pings it; it reads the Render API instead.
       render: { serviceId: 'srv-dbfmj4u7bikc73e4neeg', url: 'https://xiangqi-arena-game-server.onrender.com/healthz' },
       vercel: { project: 'xiangqi-good', url: 'https://twilight.yisoapp.com/' },
       githubActions: { repo: 'YisoTsao/xiangqi-arena' },
@@ -158,22 +162,6 @@ export const GAMES: Game[] = [
     repo: 'YisoTsao/parcel_pop_express',
     services: {
       vercel: { project: 'parcel_pop_express', url: 'https://parcelpopexpress.vercel.app/' },
-    },
-    confirmed: false,
-    uptime: [STATIC_HOST('Vercel')],
-  },
-  {
-    id: 'starbind-witch',
-    name: 'Starbind Witch',
-    tagline: 'Unity WebGL',
-    kind: 'game',
-    color: '#9D8CFF',
-    glyph: '星',
-    tags: ['魔女', 'Unity'],
-    playUrl: 'https://starbind-witch.vercel.app/',
-    repo: 'YisoTsao/starbind-witch',
-    services: {
-      vercel: { project: 'starbind-witch', url: 'https://starbind-witch.vercel.app/' },
     },
     confirmed: false,
     uptime: [STATIC_HOST('Vercel')],

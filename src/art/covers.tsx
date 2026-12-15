@@ -340,72 +340,6 @@ const meowExpress: Scene = (id) => {
   );
 };
 
-const starbindWitch: Scene = (id) => (
-  <>
-    <defs>
-      <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#120a35" />
-        <stop offset="0.6" stopColor="#3d2a8a" />
-        <stop offset="1" stopColor="#9d6bd9" />
-      </linearGradient>
-      <radialGradient id={id('magic')}>
-        <stop offset="0" stopColor="#fff4ff" stopOpacity="0.9" />
-        <stop offset="0.4" stopColor="#d9a6ff" stopOpacity="0.5" />
-        <stop offset="1" stopColor="#d9a6ff" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    <rect width="640" height="360" fill={`url(#${id('sky')})`} />
-    {stars(41, 110, 260)}
-    {/* Constellation */}
-    <g stroke="#cfe0ff" strokeWidth="1.2" opacity="0.8" fill="#fff">
-      <polyline points="70,60 130,40 180,80 240,55 280,100" fill="none" />
-      {[
-        [70, 60],
-        [130, 40],
-        [180, 80],
-        [240, 55],
-        [280, 100],
-      ].map(([x, y]) => (
-        <circle key={x} cx={x} cy={y} r="3" />
-      ))}
-    </g>
-    <path d="M520 40 A60 60 0 1 0 580 130 A48 48 0 1 1 520 40 Z" fill="#fff3c4" />
-    {/* Castle silhouette */}
-    <path d="M0 360 L0 270 L40 270 L40 230 L60 210 L80 230 L80 280 L140 280 L140 250 L170 220 L200 250 L200 300 L260 300 L300 330 L640 310 L640 360 Z" fill="#1a1042" />
-    <rect x="52" y="240" width="8" height="12" fill="#ffd36e" />
-    <rect x="162" y="260" width="8" height="12" fill="#ffd36e" />
-    {/* Magic circle */}
-    <g transform="translate(400 250)">
-      <circle r="90" fill={`url(#${id('magic')})`} />
-      <ellipse rx="84" ry="24" fill="none" stroke="#e8c8ff" strokeWidth="2" />
-      <ellipse rx="64" ry="18" fill="none" stroke="#e8c8ff" strokeWidth="1.5" strokeDasharray="4 6" />
-      <path d="M0 -20 L18 12 L-18 12 Z" fill="none" stroke="#fff" strokeWidth="1.5" />
-    </g>
-    {/* Witch on a broom */}
-    <g transform="translate(330 120) rotate(-10)">
-      <line x1="-40" y1="70" x2="130" y2="70" stroke="#8a5a3a" strokeWidth="6" strokeLinecap="round" />
-      <path d="M-40 70 L-80 52 L-84 70 L-80 88 Z" fill="#e0b85e" />
-      <path d="M30 70 Q40 30 60 26 Q80 30 82 70 Z" fill="#2b1e5e" />
-      <circle cx="58" cy="20" r="14" fill="#ffe2c4" />
-      <path d="M44 16 Q58 -2 74 14 L84 34 Q70 24 58 24 Z" fill="#e8e0ff" />
-      <path d="M30 10 L86 10 L66 4 L58 -44 L46 2 Z" fill="#3a2a7a" />
-      <rect x="46" y="2" width="22" height="5" fill="#ffd36e" />
-      <circle cx="132" cy="70" r="8" fill="#fff4ff" />
-    </g>
-    {(() => {
-      const r = rand(77);
-      return Array.from({ length: 14 }, (_, i) => (
-        <path
-          key={i}
-          transform={`translate(${200 + r() * 300} ${150 + r() * 120}) scale(${r() * 0.6 + 0.4})`}
-          d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z"
-          fill="#ffe9a6"
-        />
-      ));
-    })()}
-  </>
-);
-
 const calorieCount: Scene = (id) => (
   <>
     <defs>
@@ -564,7 +498,6 @@ const SCENES: Record<string, Scene> = {
   'xiangqi-arena': xiangqiArena,
   driftfizz,
   'meow-express': meowExpress,
-  'starbind-witch': starbindWitch,
   'calorie-count': calorieCount,
   'infinity-web': infinityWeb,
   'tokyo-trip': tokyoTrip,

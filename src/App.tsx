@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cover } from './art/covers';
 import { GAMES, UPTIME_AUDITED } from './data/games';
-import { STATUS_COLORS, STATUS_EMOJI, STATUS_LABELS, coreChecks, gameLevel } from './theme';
+import { STATUS_COLORS, STATUS_EMOJI, STATUS_LABELS, coreChecks, gameLevel, reportAgeHours } from './theme';
 import type { Game, StatusLevel, StatusReport, UptimeNote } from './types';
 import { SERVICE_KEYS, SERVICE_LABELS } from './types';
 import { CoreLamps, StatusPill, playLabel } from './ui/bits';
@@ -214,7 +214,7 @@ export default function App() {
                 <label className="search">
                   <Icon name="search" size={16} />
                   <span className="sr-only">搜尋作品</span>
-                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋作品名稱（例如：迷霧之森、賽車、魔女）" />
+                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋作品名稱（例如：迷霧之森、象棋、行程）" />
                 </label>
                 {view === 'overview' && (
                   <div className="tabs" role="group" aria-label="類型">
@@ -258,6 +258,14 @@ export default function App() {
   );
 }
 
+/** How the light is decided, in plain words. Keep in step with gameLevel() in theme.ts. */
+const LIGHT_RULES: [StatusLevel, string][] = [
+  ['ok', '網站打得開，而且有用到的伺服器和資料庫都有回應。不需要伺服器的網站，打得開就算正常。象棋對戰的伺服器允許睡覺，沒被暫停、版本正常就算正常。'],
+  ['warn', '能用但有狀況：迷霧之森的伺服器應該一直醒著卻在睡、正在部署、或網址有回應但不是網頁。'],
+  ['down', '網站打不開或回錯誤、伺服器掛了或被暫停、資料庫連不上或被暫停。'],
+  ['unknown', '還沒有檢查結果。缺金鑰而查不到的項目顯示灰色，不影響燈號；沒用到的服務也不算。'],
+];
+
 /** 服務監控: every project's light and lamps, shared uptime problems, and the providers' own status. */
 function Monitor({ levels, report, onSelect }: { levels: Record<string, StatusLevel>; report?: StatusReport; onSelect: (id: string) => void }) {
   const groups = useMemo(() => {
@@ -289,6 +297,18 @@ function Monitor({ levels, report, onSelect }: { levels: Record<string, StatusLe
                 <StatusPill level={levels[g.id]} small />
                 <CoreLamps game={g} core={report ? coreChecks(report, g.id) : undefined} />
               </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="block" aria-label="燈號怎麼判斷">
+        <h2 className="bar-title">燈號怎麼判斷</h2>
+        <ul className="light-rules">
+          {LIGHT_RULES.map(([level, text]) => (
+            <li key={level}>
+              <StatusPill level={level} small />
+              <span>{text}</span>
             </li>
           ))}
         </ul>
@@ -349,14 +369,20 @@ function Monitor({ levels, report, onSelect }: { levels: Record<string, StatusLe
 }
 
 function StatusNote({ state }: { state: ReturnType<typeof useStatus>['state'] }) {
-  if (state.kind === 'ready')
-    return <p className="checked">上次檢查：{new Date(state.report.generatedAt).toLocaleString('zh-TW', { hour12: false })}</p>;
+  if (state.kind === 'ready') {
+    const when = new Date(state.report.generatedAt).toLocaleString('zh-TW', { hour12: false });
+    if (state.report.demo) return <p className="checked warn">預覽用的示範燈號，不是真的檢查結果。</p>;
+    const age = reportAgeHours(state.report) ?? 0;
+    if (age > 24)
+      return (
+        <p className="checked warn">
+          上次檢查：{when}（已經 {Math.floor(age)} 小時，GitHub 的自動檢查可能延遲了）
+        </p>
+      );
+    return <p className="checked">上次檢查：{when}（GitHub 每 30 分鐘自動檢查一次，實際可能延遲）</p>;
+  }
   if (state.kind === 'loading') return <p className="checked">讀取狀態中…</p>;
   if (state.kind === 'missing')
-    return (
-      <p className="checked warn">
-        還沒有檢查結果（status.json）。執行 <code>npm run status</code> 後燈號才會亮。
-      </p>
-    );
+    return <p className="checked warn">還沒有檢查結果。GitHub 上的自動檢查跑過一次後，燈號就會亮。</p>;
   return <p className="checked warn">讀取狀態失敗：{state.message}</p>;
 }

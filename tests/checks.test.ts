@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { checkAll, checkGame, checkPlatforms, checkSite, type Fetch } from '../src/status/checks';
 import { gameLevel } from '../src/theme';
 import type { Game, ServiceKey, ServiceStatus, StatusReport } from '../src/types';
@@ -136,15 +136,43 @@ describe('checkGame', () => {
     expect(badKey.render).toMatchObject({ level: 'unknown', needs: ['RENDER_API_KEY'] });
   });
 
-  it('Render (no key): pings the service URL; missing URL is unknown', async () => {
-    const game = { ...base, services: { render: { url: 'https://api.onrender.com/' } } };
+  it('Render keepAwake: pings and times the service URL; missing URL is unknown', async () => {
+    const game = { ...base, services: { render: { url: 'https://api.onrender.com/', keepAwake: true } } };
     const up = await checkGame(game, { env: {}, fetch: fakeFetch({ 'https://api.onrender.com/': [404, 'Not Found'] }) });
     expect(up.render).toMatchObject({ level: 'ok', source: 'ping', needs: ['RENDER_API_KEY'] });
     const down = await checkGame(game, { env: {}, fetch: fakeFetch({ 'https://api.onrender.com/': [502, 'Bad gateway'] }) });
     expect(down.render.level).toBe('down');
-    const none = await checkGame({ ...base, services: { render: {} } }, { env: {}, fetch: fakeFetch({}) });
+    const none = await checkGame({ ...base, services: { render: { keepAwake: true } } }, { env: {}, fetch: fakeFetch({}) });
     expect(none.render).toMatchObject({ level: 'unknown' });
     expect(none.render.needs).toContain('render.url in games.ts');
+  });
+
+  it('Render keepAwake: a slow first answer means it was asleep (warn)', async () => {
+    let t = 0;
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => (t += 10_000));
+    try {
+      const game = { ...base, services: { render: { url: 'https://api.onrender.com/', keepAwake: true } } };
+      const r = await checkGame(game, { env: {}, fetch: fakeFetch({ 'https://api.onrender.com/': [200, 'ok'] }) });
+      expect(r.render.level).toBe('warn');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('Render that may sleep: never pinged; read through the API only', async () => {
+    const game = { ...base, services: { render: { serviceId: 'srv-1', url: 'https://sleepy.onrender.com/healthz' } } };
+    const f = fakeFetch({ 'https://sleepy.onrender.com/': [200, 'ok'] });
+    const noKey = await checkGame(game, { env: {}, fetch: f });
+    expect(noKey.render).toMatchObject({ level: 'unknown', needs: ['RENDER_API_KEY'] });
+    expect(f.calls.some((c) => c.url.includes('sleepy'))).toBe(false);
+    const f2 = fakeFetch({
+      'https://api.render.com/v1/services/srv-1/deploys': [200, [{ deploy: { status: 'live' } }]],
+      'https://api.render.com/v1/services/srv-1': [200, { suspended: 'not_suspended' }],
+      'https://sleepy.onrender.com/': [200, 'ok'],
+    });
+    const withKey = await checkGame(game, { env: { RENDER_API_KEY: 'k' }, fetch: f2 });
+    expect(withKey.render.level).toBe('ok');
+    expect(f2.calls.some((c) => c.url.includes('sleepy'))).toBe(false);
   });
 
   it('Vercel: READY production deploy is ok and passes the team id', async () => {
@@ -293,9 +321,14 @@ describe('gameLevel (the light)', () => {
     } as StatusReport;
   };
 
-  it('green only when playable, db and render are all ok', () => {
+  it('green only when every check that ran is ok', () => {
     expect(gameLevel(report({ g: { supabase: ok, render: ok } }, { g: ok }), 'g')).toBe('ok');
-    expect(gameLevel(report({ g: { supabase: ok, render: { level: 'unknown', detail: '' } } }, { g: ok }), 'g')).toBe('unknown');
+    // A check that could not run (no key) does not change the light...
+    expect(gameLevel(report({ g: { supabase: ok, render: { level: 'unknown', detail: '' } } }, { g: ok }), 'g')).toBe('ok');
+    // ...unless nothing could be checked.
+    expect(gameLevel(report({ g: { supabase: { level: 'unknown', detail: '' } } }, { g: { level: 'unknown', detail: '' } }), 'g')).toBe('unknown');
+    expect(gameLevel(undefined, 'g')).toBe('unknown');
+    expect(gameLevel(report({ g: { render: { level: 'warn', detail: '' } } }, { g: ok }), 'g')).toBe('warn');
     expect(gameLevel(report({ g: { supabase: { level: 'down', detail: '' }, render: ok } }, { g: ok }), 'g')).toBe('down');
     expect(gameLevel(report({ g: { supabase: ok, render: ok } }, { g: { level: 'down', detail: '' } }), 'g')).toBe('down');
   });
