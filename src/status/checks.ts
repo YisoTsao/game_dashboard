@@ -40,8 +40,8 @@ async function request(ctx: Ctx, url: string, headers: Record<string, string> = 
 }
 
 function errorStatus(err: unknown): ServiceStatus {
-  const msg = err instanceof Error ? (err.name === 'AbortError' ? 'timed out' : err.message) : String(err);
-  return { level: 'down', detail: `Request failed: ${msg}`, source: 'api' };
+  const msg = err instanceof Error ? (err.name === 'AbortError' ? '逾時' : err.message) : String(err);
+  return { level: 'down', detail: `連不上：${msg}`, source: 'api' };
 }
 
 /** Ping a public URL. Used when no API key is set. */
@@ -49,11 +49,11 @@ function errorStatus(err: unknown): ServiceStatus {
 export function detectPausedPage(res: { status: number; text: string; headers: Headers }): string | null {
   const vercelErr = res.headers.get('x-vercel-error') ?? '';
   if (/DEPLOYMENT_PAUSED|DEPLOYMENT_DISABLED/i.test(vercelErr) || /DEPLOYMENT_PAUSED/.test(res.text))
-    return 'Vercel project is paused.';
+    return 'Vercel 專案被暫停了。';
   const renderRouting = res.headers.get('x-render-routing') ?? '';
   if (/suspend/i.test(renderRouting) || (res.status >= 400 && /service (has been )?suspended/i.test(res.text)))
-    return 'Render service is suspended.';
-  if (res.status === 540) return 'Supabase project is paused (HTTP 540).';
+    return 'Render 伺服器被暫停了。';
+  if (res.status === 540) return 'Supabase 專案被暫停了（HTTP 540）。';
   return null;
 }
 
@@ -63,9 +63,9 @@ async function ping(ctx: Ctx, url: string, needs: string[], timeoutMs = TIMEOUT_
     const paused = detectPausedPage(res);
     if (paused) return { level: 'down', detail: paused, paused: true, source: 'ping', needs, link: url };
     if (res.status < 500) {
-      return { level: 'ok', detail: `Site answers (HTTP ${res.status}). Ping only.`, source: 'ping', needs, link: url };
+      return { level: 'ok', detail: `有回應（HTTP ${res.status}）。`, source: 'ping', needs, link: url };
     }
-    return { level: 'down', detail: `Site returned HTTP ${res.status}.`, source: 'ping', needs, link: url };
+    return { level: 'down', detail: `回傳錯誤 HTTP ${res.status}。`, source: 'ping', needs, link: url };
   } catch (err) {
     return { ...errorStatus(err), source: 'ping', needs, link: url };
   }
@@ -100,7 +100,7 @@ async function checkSupabase(ctx: Ctx, cfg: NonNullable<Game['services']['supaba
   if (!cfg.projectRef) {
     return unknown(
       ['supabase.projectRef in games.ts', tokenEnv],
-      `Project ref not set${cfg.name ? ` for "${cfg.name}"` : ''}.`,
+      `沒有設定 Supabase 專案代號${cfg.name ? `（${cfg.name}）` : ''}。`,
     );
   }
   const link = `https://supabase.com/dashboard/project/${cfg.projectRef}`;
@@ -113,7 +113,7 @@ async function checkSupabase(ctx: Ctx, cfg: NonNullable<Game['services']['supaba
   if (token) return { ...(await supabaseHealthApi(ctx, cfg.projectRef, token, tokenEnv)), link };
   if (cfg.publishableKey) return { ...(await supabaseRestProbe(ctx, cfg.projectRef, cfg.publishableKey, tokenEnv)), link };
   return {
-    ...unknown(['supabase.publishableKey in games.ts', tokenEnv], 'No key to test the database connection.'),
+    ...unknown(['supabase.publishableKey in games.ts', tokenEnv], '沒有可以測試資料庫連線的金鑰。'),
     link,
   };
 }
@@ -132,11 +132,11 @@ async function gameHealth(ctx: Ctx, url: string): Promise<ServiceStatus | undefi
     const paused = detectPausedPage(res);
     if (paused) return { level: 'down', detail: paused, paused: true, source: 'api', link: url };
     const dbOk = body?.db === 'ok' || (body?.db === undefined && body?.ok === true);
-    if (res.status === 200 && dbOk) return { level: 'ok', detail: 'Game server ran a database query (/health).', source: 'api', link: url };
+    if (res.status === 200 && dbOk) return { level: 'ok', detail: '遊戲伺服器成功查詢資料庫（/health）。', source: 'api', link: url };
     const why = body?.error ?? body?.db ?? `HTTP ${res.status}`;
-    return { level: 'down', detail: `Game server /health says the database is not OK (${why}).`, source: 'api', link: url };
+    return { level: 'down', detail: `遊戲伺服器回報資料庫有問題（${why}）。`, source: 'api', link: url };
   } catch (err) {
-    return { ...errorStatus(err), detail: `Game server /health did not answer: ${errorStatus(err).detail.replace(/^Request failed: /, '')}.`, link: url };
+    return { ...errorStatus(err), detail: `遊戲伺服器 /health 沒有回應：${errorStatus(err).detail.replace(/^連不上：/, '')}。`, link: url };
   }
 }
 
@@ -147,21 +147,21 @@ async function supabaseHealthApi(ctx: Ctx, ref: string, token: string, tokenEnv:
     if (res.status === 401 || res.status === 403 || res.status === 404)
       return {
         level: 'unknown',
-        detail: `Token cannot see this project (HTTP ${res.status}). Is it in another Supabase account?`,
+        detail: `金鑰看不到這個專案（HTTP ${res.status}），可能在另一個 Supabase 帳號。`,
         source: 'api',
         needs: [tokenEnv],
       };
     const db = Array.isArray(res.body)
       ? (res.body as { name?: string; healthy?: boolean; status?: string }[]).find((x) => x.name === 'db')
       : undefined;
-    if (res.ok && db?.healthy) return { level: 'ok', detail: 'Database is connected and healthy.', source: 'api' };
+    if (res.ok && db?.healthy) return { level: 'ok', detail: '資料庫連線正常。', source: 'api' };
     // Not healthy: say why, and flag a paused project.
     const proj = await request(ctx, `https://api.supabase.com/v1/projects/${ref}`, auth);
     const status = String((proj.body as { status?: string })?.status ?? '');
     if (SUPABASE_PAUSED.test(status))
-      return { level: 'down', detail: `Project is paused (${status}). Restore it in the Supabase dashboard.`, paused: true, source: 'api' };
+      return { level: 'down', detail: `專案被暫停了（${status}），要到 Supabase 後台恢復。`, paused: true, source: 'api' };
     const why = db?.status ?? (res.ok ? 'no db entry' : `HTTP ${res.status}`);
-    return { level: 'down', detail: `Database is not healthy (${why}).`, source: 'api' };
+    return { level: 'down', detail: `資料庫不正常（${why}）。`, source: 'api' };
   } catch (err) {
     return errorStatus(err);
   }
@@ -171,15 +171,15 @@ async function supabaseRestProbe(ctx: Ctx, ref: string, key: string, tokenEnv: s
   const url = `https://${ref}.supabase.co/rest/v1/`;
   try {
     const res = await request(ctx, url, { apikey: key, accept: 'application/openapi+json' });
-    if (res.status === 540) return { level: 'down', detail: 'Project is paused (HTTP 540).', paused: true, source: 'ping' };
-    if (res.status === 200) return { level: 'ok', detail: 'Database answers through the REST API.', source: 'ping', needs: [tokenEnv] };
+    if (res.status === 540) return { level: 'down', detail: '專案被暫停了（HTTP 540）。', paused: true, source: 'ping' };
+    if (res.status === 200) return { level: 'ok', detail: '資料庫有回應（REST API）。', source: 'ping', needs: [tokenEnv] };
     if (res.status >= 500 || PGRST_NO_DB.test(res.text))
-      return { level: 'down', detail: `REST API cannot reach the database (HTTP ${res.status}).`, source: 'ping', needs: [tokenEnv] };
+      return { level: 'down', detail: `REST API 連不到資料庫（HTTP ${res.status}）。`, source: 'ping', needs: [tokenEnv] };
     if (PG_SQLSTATE.test(res.text))
-      return { level: 'ok', detail: `Database answered (HTTP ${res.status} from Postgres).`, source: 'ping', needs: [tokenEnv] };
+      return { level: 'ok', detail: `資料庫有回應（Postgres 回 HTTP ${res.status}）。`, source: 'ping', needs: [tokenEnv] };
     return {
       level: 'unknown',
-      detail: `REST API returned HTTP ${res.status}, which does not show whether the database is connected.`,
+      detail: `REST API 回 HTTP ${res.status}，看不出資料庫是否連得上。`,
       source: 'ping',
       needs: [tokenEnv],
     };
@@ -218,44 +218,76 @@ async function checkResend(ctx: Ctx, cfg: NonNullable<Game['services']['resend']
 }
 
 // ---------------------------------------------------------------- Render
-async function checkRender(ctx: Ctx, cfg: NonNullable<Game['services']['render']>): Promise<ServiceStatus> {
-  const keyEnv = cfg.tokenEnv ?? 'RENDER_API_KEY';
-  const key = ctx.env[keyEnv];
-  const link = cfg.serviceId ? `https://dashboard.render.com/web/${cfg.serviceId}` : 'https://dashboard.render.com';
-  if (!key || !cfg.serviceId) {
-    const needs = [!cfg.serviceId && 'render.serviceId in games.ts', !key && keyEnv].filter(Boolean) as string[];
-    if (cfg.url) {
-      const r = await ping(ctx, cfg.url, needs.filter((n) => n === keyEnv), RENDER_WAKE_MS);
-      return { ...r, detail: r.level === 'ok' ? r.detail.replace('Site answers', 'Service answers') : r.detail, link };
-    }
-    return {
-      ...unknown(['render.url in games.ts'], 'Render service URL not set.'),
-      link,
-    };
-  }
+/** A keep-awake server that takes longer than this to answer was asleep (a warm one answers in about a second). */
+const RENDER_SLEPT_MS = 15_000;
+
+/** Render API: suspended flag and latest deploy. Never wakes the service. */
+async function renderApi(ctx: Ctx, serviceId: string, key: string, keyEnv: string, link: string): Promise<ServiceStatus> {
   try {
     const auth = { authorization: `Bearer ${key}`, accept: 'application/json' };
-    const svc = await request(ctx, `https://api.render.com/v1/services/${cfg.serviceId}`, auth);
+    const svc = await request(ctx, `https://api.render.com/v1/services/${serviceId}`, auth);
     if (svc.status === 401 || svc.status === 403 || svc.status === 404)
       return {
         level: 'unknown',
-        detail: `Render API key cannot see this service (HTTP ${svc.status}). Check the key and serviceId.`,
+        detail: `Render API key 看不到這台伺服器（HTTP ${svc.status}），請檢查金鑰和 serviceId。`,
         source: 'api',
         needs: [keyEnv],
         link,
       };
-    if (!svc.ok) return { level: 'down', detail: `Render API returned HTTP ${svc.status}.`, source: 'api', link };
+    if (!svc.ok) return { level: 'down', detail: `Render API 回傳 HTTP ${svc.status}。`, source: 'api', link };
     if ((svc.body as { suspended?: string })?.suspended === 'suspended')
-      return { level: 'down', detail: 'Service is suspended (paused). Resume it in the Render dashboard.', paused: true, source: 'api', link };
-    const deploys = await request(ctx, `https://api.render.com/v1/services/${cfg.serviceId}/deploys?limit=1`, auth);
+      return { level: 'down', detail: '伺服器被暫停了，要到 Render 後台恢復。', paused: true, source: 'api', link };
+    const deploys = await request(ctx, `https://api.render.com/v1/services/${serviceId}/deploys?limit=1`, auth);
     const list = (deploys.body as { deploy?: { status: string } }[]) ?? [];
     const st = Array.isArray(list) ? list[0]?.deploy?.status : undefined;
-    if (!st || st === 'live') return { level: 'ok', detail: st ? 'Latest deploy is live.' : 'Service is running.', source: 'api', link };
-    if (/failed|canceled|deactivated/.test(st)) return { level: 'down', detail: `Latest deploy: ${st}.`, source: 'api', link };
-    return { level: 'warn', detail: `Latest deploy: ${st}.`, source: 'api', link };
+    if (!st || st === 'live') return { level: 'ok', detail: st ? '最新版本已上線。' : '伺服器存在且沒被暫停。', source: 'api', link };
+    if (/failed|canceled|deactivated/.test(st)) return { level: 'down', detail: `最新部署失敗（${st}）。`, source: 'api', link };
+    return { level: 'warn', detail: `正在部署（${st}）。`, source: 'api', link };
   } catch (err) {
     return { ...errorStatus(err), link };
   }
+}
+
+/**
+ * Is the Render server up?
+ *
+ * - keepAwake servers are pinged and timed: an answer after RENDER_SLEPT_MS means the server was
+ *   asleep, so the keep-alive is not doing its job (注意).
+ * - Other servers are allowed to sleep on the free plan. Any request would wake them and use free
+ *   hours, so they are only read through the Render API (needs RENDER_API_KEY + serviceId). A sleeping
+ *   server with a live deploy counts as 正常: the first player wakes it.
+ */
+async function checkRender(ctx: Ctx, cfg: NonNullable<Game['services']['render']>): Promise<ServiceStatus> {
+  const keyEnv = cfg.tokenEnv ?? 'RENDER_API_KEY';
+  const key = ctx.env[keyEnv];
+  const link = cfg.serviceId ? `https://dashboard.render.com/web/${cfg.serviceId}` : 'https://dashboard.render.com';
+  const api = key && cfg.serviceId ? await renderApi(ctx, cfg.serviceId, key, keyEnv, link) : undefined;
+  const missing = [!cfg.serviceId && 'render.serviceId in games.ts', !key && keyEnv].filter(Boolean) as string[];
+
+  if (!cfg.keepAwake) {
+    if (api) return api.level === 'ok' ? { ...api, detail: `${api.detail}允許閒置休眠，有人玩時才叫醒，所以不去 ping 它。` } : api;
+    return {
+      ...unknown(missing, '這台允許休眠。為了不吵醒它、不多用免費時數，只用 Render API 檢查，但還沒設定金鑰。'),
+      link,
+    };
+  }
+
+  if (!cfg.url) return api ?? { ...unknown(['render.url in games.ts', ...missing], '沒有設定伺服器網址。'), link };
+  if (api?.level === 'down') return api;
+  const started = Date.now();
+  const r = await ping(ctx, cfg.url, missing.filter((n) => n === keyEnv), RENDER_WAKE_MS);
+  const secs = Math.round((Date.now() - started) / 1000);
+  if (r.level !== 'ok') return { ...r, link };
+  if (Date.now() - started > RENDER_SLEPT_MS)
+    return {
+      level: 'warn',
+      detail: `伺服器原本在睡覺，花了 ${secs} 秒才醒。它應該一直醒著，保活排程可能沒在跑。`,
+      source: 'ping',
+      needs: r.needs,
+      link,
+    };
+  if (api?.level === 'warn') return api;
+  return { ...r, detail: `伺服器醒著，${Math.max(secs, 1)} 秒內回應。`, link };
 }
 
 // ---------------------------------------------------------------- Vercel
@@ -265,24 +297,24 @@ async function checkVercel(ctx: Ctx, cfg: NonNullable<Game['services']['vercel']
   const link = cfg.url;
   if (!token) {
     if (cfg.url) return ping(ctx, cfg.url, [tokenEnv]);
-    return unknown([tokenEnv], 'No Vercel token set.');
+    return unknown([tokenEnv], '沒有設定 Vercel 金鑰。');
   }
   const team = ctx.env.VERCEL_TEAM_ID ? `&teamId=${encodeURIComponent(ctx.env.VERCEL_TEAM_ID)}` : '';
   const auth = { authorization: `Bearer ${token}` };
   try {
     const proj = await request(ctx, `https://api.vercel.com/v9/projects/${encodeURIComponent(cfg.project)}?${team.slice(1)}`, auth);
-    if (proj.status === 404) return { level: 'down', detail: `Project "${cfg.project}" not found (check VERCEL_TEAM_ID).`, source: 'api', link };
-    if (!proj.ok) return { level: 'down', detail: `Vercel API returned HTTP ${proj.status}.`, source: 'api', link };
+    if (proj.status === 404) return { level: 'down', detail: `找不到專案「${cfg.project}」（請檢查 VERCEL_TEAM_ID）。`, source: 'api', link };
+    if (!proj.ok) return { level: 'down', detail: `Vercel API 回傳 HTTP ${proj.status}。`, source: 'api', link };
     const project = proj.body as { id: string; paused?: boolean; live?: boolean };
-    if (project.paused) return { level: 'down', detail: 'Project is paused on Vercel.', paused: true, source: 'api', link };
+    if (project.paused) return { level: 'down', detail: 'Vercel 專案被暫停了。', paused: true, source: 'api', link };
     const id = project.id;
     const deps = await request(ctx, `https://api.vercel.com/v6/deployments?projectId=${id}&target=production&limit=1${team}`, auth);
     const d = (deps.body as { deployments?: { state?: string; readyState?: string; url?: string }[] })?.deployments?.[0];
     const state = d?.readyState ?? d?.state;
-    if (!state) return { level: 'warn', detail: 'No production deployment yet.', source: 'api', link };
-    if (state === 'READY') return { level: 'ok', detail: 'Production deployment is ready.', source: 'api', link };
-    if (state === 'ERROR' || state === 'CANCELED') return { level: 'down', detail: `Latest production deploy: ${state}.`, source: 'api', link };
-    return { level: 'warn', detail: `Latest production deploy: ${state}.`, source: 'api', link };
+    if (!state) return { level: 'warn', detail: '還沒有正式版部署。', source: 'api', link };
+    if (state === 'READY') return { level: 'ok', detail: '正式版已部署完成。', source: 'api', link };
+    if (state === 'ERROR' || state === 'CANCELED') return { level: 'down', detail: `最新正式版部署：${state}。`, source: 'api', link };
+    return { level: 'warn', detail: `最新正式版部署：${state}。`, source: 'api', link };
   } catch (err) {
     return { ...errorStatus(err), link };
   }
@@ -307,21 +339,21 @@ async function checkActions(ctx: Ctx, cfg: NonNullable<Game['services']['githubA
     if (res.status === 404 || res.status === 401 || res.status === 403)
       return {
         level: 'unknown',
-        detail: `GitHub returned HTTP ${res.status} (private repo or rate limit).`,
+        detail: `GitHub 回傳 HTTP ${res.status}（私人 repo 或次數限制）。`,
         source: 'api',
         needs: ['GH_STATUS_TOKEN'],
         link,
       };
-    if (!res.ok) return { level: 'down', detail: `GitHub API returned HTTP ${res.status}.`, source: 'api', link };
+    if (!res.ok) return { level: 'down', detail: `GitHub API 回傳 HTTP ${res.status}。`, source: 'api', link };
     const run = (res.body as { workflow_runs?: { status: string; conclusion: string | null; name: string; html_url: string }[] })
       ?.workflow_runs?.[0];
-    if (!run) return { level: 'unused', detail: 'No workflow runs found.', source: 'api', link };
+    if (!run) return { level: 'unused', detail: '沒有排程紀錄。', source: 'api', link };
     const name = run.name;
-    if (run.status !== 'completed') return { level: 'warn', detail: `"${name}" is ${run.status}.`, source: 'api', link: run.html_url };
-    if (run.conclusion === 'success') return { level: 'ok', detail: `"${name}" passed.`, source: 'api', link: run.html_url };
+    if (run.status !== 'completed') return { level: 'warn', detail: `「${name}」${run.status}。`, source: 'api', link: run.html_url };
+    if (run.conclusion === 'success') return { level: 'ok', detail: `「${name}」成功。`, source: 'api', link: run.html_url };
     if (run.conclusion === 'failure' || run.conclusion === 'timed_out' || run.conclusion === 'startup_failure')
-      return { level: 'down', detail: `"${name}" ${run.conclusion}.`, source: 'api', link: run.html_url };
-    return { level: 'warn', detail: `"${name}" ${run.conclusion}.`, source: 'api', link: run.html_url };
+      return { level: 'down', detail: `「${name}」${run.conclusion}。`, source: 'api', link: run.html_url };
+    return { level: 'warn', detail: `「${name}」${run.conclusion}。`, source: 'api', link: run.html_url };
   } catch (err) {
     return { ...errorStatus(err), link };
   }
@@ -334,9 +366,9 @@ async function checkPages(ctx: Ctx, cfg: NonNullable<Game['services']['githubPag
     const res = await request(ctx, `https://api.github.com/repos/${cfg.repo}/pages/builds/latest`, ghHeaders(ctx));
     if (res.ok) {
       const st = (res.body as { status?: string })?.status;
-      if (st === 'built') return { level: 'ok', detail: 'Latest Pages build is live.', source: 'api', link: siteUrl };
-      if (st === 'errored') return { level: 'down', detail: 'Latest Pages build errored.', source: 'api', link: siteUrl };
-      return { level: 'warn', detail: `Pages build: ${st ?? 'unknown'}.`, source: 'api', link: siteUrl };
+      if (st === 'built') return { level: 'ok', detail: '最新版已上線。', source: 'api', link: siteUrl };
+      if (st === 'errored') return { level: 'down', detail: '最新版建置失敗。', source: 'api', link: siteUrl };
+      return { level: 'warn', detail: `Pages 建置：${st ?? '未知'}。`, source: 'api', link: siteUrl };
     }
   } catch {
     // fall through to a ping
@@ -435,18 +467,18 @@ export async function checkSite(game: Game, ctx: Ctx): Promise<ServiceStatus | u
     const res = await request(ctx, game.playUrl);
     const paused = detectPausedPage(res);
     if (paused) return { level: 'down', detail: paused, paused: true, source: 'ping', link };
-    if (res.status !== 200) return { level: 'down', detail: `Game page returned HTTP ${res.status}, not 200.`, source: 'ping', link };
+    if (res.status !== 200) return { level: 'down', detail: `網頁回傳 HTTP ${res.status}，打不開。`, source: 'ping', link };
     const type = res.headers.get('content-type') ?? '';
     const looksHtml = /text\/html/i.test(type) || /<(!doctype html|html|body|div)\b/i.test(res.text);
-    if (!looksHtml) return { level: 'warn', detail: 'Game page answered 200 but is not an HTML page.', source: 'ping', link };
-    return { level: 'ok', detail: 'Game page loads (HTTP 200).', source: 'ping', link };
+    if (!looksHtml) return { level: 'warn', detail: '網址有回應，但內容不是網頁。', source: 'ping', link };
+    return { level: 'ok', detail: '網頁正常打開（HTTP 200）。', source: 'ping', link };
   } catch (err) {
     return { ...errorStatus(err), source: 'ping', link };
   }
 }
 
 // ---------------------------------------------------------------- runner
-const UNUSED: ServiceStatus = { level: 'unused', detail: 'Not used by this game.' };
+const UNUSED: ServiceStatus = { level: 'unused', detail: '不使用' };
 
 export async function checkGame(game: Game, ctx: Ctx): Promise<Record<ServiceKey, ServiceStatus>> {
   const s = game.services;

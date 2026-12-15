@@ -43,7 +43,18 @@ export interface GameServices {
    * Render service. `url` is its public address (e.g. "https://my-api.onrender.com/healthz"), pinged
    * without a key. `serviceId` ("srv-...") plus RENDER_API_KEY adds suspended / deploy state.
    */
-  render?: { serviceId?: string; url?: string; tokenEnv?: string };
+  render?: {
+    serviceId?: string;
+    url?: string;
+    tokenEnv?: string;
+    /**
+     * true: this server is meant to stay awake (a keep-alive pings it). The check pings `url` and
+     * times the answer; a slow first answer means it was asleep, which shows as 注意.
+     * false/unset: the server may sleep on the free plan. The check never pings it (a ping would wake
+     * it and use free hours); it only asks the Render API whether it is suspended or its deploy failed.
+     */
+    keepAwake?: boolean;
+  };
   /** Vercel project name or id, and optional production URL for a ping fallback. */
   vercel?: { project: string; url?: string; tokenEnv?: string };
   /** GitHub repo "owner/name" and optional workflow file / branch filter. */
@@ -54,20 +65,44 @@ export interface GameServices {
 
 export type GameKind = 'game' | 'web';
 
+/**
+ * One line of the "keep it running" audit: what keeps this game awake (or why it never sleeps),
+ * and how well that works. Written by hand from the providers' dashboards and workflow run
+ * history; see UPTIME_AUDITED in src/data/games.ts for the date.
+ */
+export interface UptimeNote {
+  /** Short name, e.g. "Render 保活排程". */
+  label: string;
+  /** ok = keeps it running, warn = gap that can cause downtime, down = will cause downtime. */
+  level: 'ok' | 'warn' | 'down';
+  detail: string;
+}
+
 export interface Game {
   id: string;
   name: string;
   /** Short line shown under the name. */
   tagline?: string;
   kind: GameKind;
-  /** Main colour of the island in the 3D scene. */
+  /** Key colour: the crystal in the 3D hero, the card art and the emblem. */
   color: string;
+  /** One character drawn on the game's emblem, e.g. "霧". */
+  glyph: string;
+  /** Genre words shown on the card, e.g. ["3D", "冒險"]. */
+  tags?: string[];
+  /**
+   * Cover image (screenshot or illustration) under public/, e.g. "covers/misty-forest.webp".
+   * Without it the drawn scene in src/art/covers.tsx is used.
+   */
+  cover?: string;
   /** Where people play it or open it. Shown as the "enter" button. */
   playUrl?: string;
   repo?: string;
   services: GameServices;
   /** false until Yiso confirms the service mapping. */
   confirmed: boolean;
+  /** What keeps it running (keep-alive schedules, free-plan limits). */
+  uptime?: UptimeNote[];
 }
 
 export type StatusLevel = 'ok' | 'warn' | 'down' | 'unknown' | 'unused';
@@ -97,6 +132,8 @@ export const CORE_LABELS: Record<CoreCheck, string> = {
 
 export interface StatusReport {
   generatedAt: string;
+  /** Sample data for the design preview only, never written by the real check. */
+  demo?: boolean;
   games: Record<string, Record<ServiceKey, ServiceStatus>>;
   /** Is the game playable: its playUrl must answer HTTP 200 with a page (no key needed). */
   sites?: Record<string, ServiceStatus>;

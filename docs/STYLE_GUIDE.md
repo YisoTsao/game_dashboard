@@ -1,58 +1,40 @@
-# Style guide: Crayon Toybox
+# Style guide: Yiso Arcade V2 遊戲大廳
 
-A starting point for the dashboard's look. The goal is "a toy diorama drawn with markers on warm paper": chunky shapes, flat colour, thick ink lines, small playful motion.
+A game hall at night. The covers do the talking: every project gets illustrated key art, and the frame around it is a dark, calm console so the art and the status lights stand out.
 
-## Principles
+## Layout
 
-1. **Ink first.** Every 3D object and every HTML card has a dark ink outline (`--ink`). Outlines are what make it read as hand-drawn.
-2. **Flat, few tones.** 3D uses cel shading with three light steps (shadow, mid, light). No glossy materials, no realistic textures.
-3. **Nothing perfectly straight.** Cards use uneven corner radii and a slight tilt (-1.5° to +1°). Links use wavy underlines.
-4. **Status colour is sacred.** Green, yellow, red and grey mean status only. Game colours are chosen to avoid being confused with them where possible, and status is always paired with a symbol (✓ ! ✕ ? –), never colour alone.
-5. **Gentle motion.** Islands bob, balloons sway, clouds drift. Motion is slow and small; hover/select adds a little scale and turn.
+1. **Top menu**: arcade-cabinet logo, "Yiso Arcade V2 遊戲大廳", views 總覽 / 遊戲 / 網頁 / 服務監控, 重新整理, avatar.
+2. **Page head**: page title, "N 款遊戲 · N 個網頁", and the light counts (正常 / 注意 / 異常 / 未檢查).
+3. **Hero banner** (總覽 only): full-bleed cover art, big italic title, tagline, 進入遊戲 and 查看狀態. Cycles every 6 seconds until someone uses the arrows or dots.
+4. **全部作品**: search box, kind tabs with counts, and a grid of cards (cover with the title on it, light dot, kind, genre tags, open-link button). Clicking a card selects it.
+5. **專案資訊 panel** (right, sticky; below the content on narrow screens): cover thumbnail, tags, 進入遊戲, 服務狀態 rows, 部署資訊 table, 不停機設定, 最近檢查紀錄.
+6. **服務監控** view: every project's light and lamps in rows, the shared 不停機健檢 warnings, and the providers' own status.
 
-## Colour tokens
+## Colour
 
-Defined in `src/styles.css` (`:root`) and mirrored in `src/theme.ts` for the 3D scene.
-
-| Token | Hex | Use |
+| Token | Value | Use |
 |---|---|---|
-| `--ink` | `#2B2118` | Outlines, text, hard shadows |
-| `--paper` | `#FFF6E5` | Cards, page bottom |
-| `--paper-2` | `#FBECCF` | Code chips, secondary fill |
-| `--sky` | `#BFE3F2` | Page top gradient |
-| `--ok` | `#5DBB63` | Status: working |
-| `--warn` | `#F5B841` | Status: needs attention (building, pending, cancelled) |
-| `--down` | `#E5534B` | Status: broken (failed deploy, paused project, site not answering) |
-| `--unknown` | `#9AA5B1` | Status: could not check (no key) |
-| `--unused` | `#E8E1D3` | Status: game does not use the service |
+| Background | `#0C0B24` → `#12113A` | Page |
+| Panel | `#15143A`, border `rgba(160,150,255,.32)` | Cards, panel, inputs |
+| Text | `#F3F1FF` / `#B6B2E0` / `#8783B8` | Main / secondary / captions |
+| Coral | `#FF5D6E` → `#FF8A5C` | Play buttons, active tab, selection, section bars |
+| Violet | `#7B6CFF` | Active menu item, search focus |
+| Cyan | `#4FD8FF` | Links, focus ring |
+| Gold | `#FFD36E` | 待確認 |
 
-Island colours live per game in `src/data/games.ts` (`color`). Pick soft, mid-saturation colours.
+Status colours come from `src/theme.ts`: ok `#3DDC97`, warn `#FFC857`, down `#FF5C7A`, unknown `#8C93BF`, unused `#3A3864`. A status always has a word next to its colour.
+
+Each game's `color` tints its title glow, card hover and selection.
 
 ## Type
 
-- **Gaegu** (Google Fonts) for headings, labels and buttons: the hand-lettered voice.
-- **Zen Maru Gothic** for body text and Chinese characters: rounded and easy to read.
-- Code and env var names use the system monospace font inside a `--paper-2` chip.
+Rubik for Latin and numbers, Noto Sans TC for Chinese. Titles 800–900; game titles on covers are italic with a coloured drop shadow, like a game logo. Section titles carry a small slanted coral-to-violet bar.
 
-## Shapes and components
+## Cover art
 
-- **Sketch card** (`.sketch`): paper fill, 3px ink border, `--wobble` radius, 4px/5px hard ink shadow.
-- **Sketch button** (`.sketch-btn`): 2.5px border, hard shadow that collapses on press, tilts slightly on hover. Focus shows a dashed ink outline.
-- **Status chip** (`.chip`): blobby circle in the status colour with the status symbol.
-- **Note** (`.note`): pale yellow with a dashed border, for "please confirm" messages.
+`src/art/covers.tsx` draws one 16:9 scene per game in SVG: a sky, a few depth layers and one key object (the traveller in the misty forest, the floating cube island, the chess board with lanterns, the drifting car at sunset, the cat courier, the calorie plate, the infinite browser tunnel, Mount Fuji with a torii). Keep the left third fairly calm so the hero title reads over it. To use a real screenshot instead, put it in `public/covers/` and set `cover` on the game.
 
-## 3D scene
+## Motion
 
-- Each game is a **floating island**: low-poly 9-sided top in the game's colour, brown earth cone underneath.
-- Games get a **tree**, web apps get a **little house**, so the kinds read apart at a glance.
-- Each service the game uses is a **flag** on the rim in that service's status colour. Unused services have no flag.
-- The **balloon** shows the worst status of the island.
-- Outlines use an inverted hull (`src/scene/ToonMesh.tsx`): a copy of the shape pushed out along smoothed normals and drawn back faces only, in `--ink`. Default thickness 0.05 world units; small parts use 0.02–0.03.
-- Toon gradient: 3 steps (`src/scene/toon.ts`). One ambient light and one directional light with soft shadows.
-- Labels are HTML (drei `<Html>`) so Chinese text renders with the web fonts.
-
-## Next ideas
-
-- Paper texture or hatching shader on the shadow tone.
-- Little animated faces on islands (happy / worried / sleeping) instead of balloons.
-- Sound: a soft "pop" on select.
+Hero slides cross-fade; cards lift and their art zooms slightly on hover. Everything stops for reduced-motion visitors.

@@ -4,14 +4,17 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '*/30 * * * *' # every 30 minutes
+    # Every 30 minutes, at :07 and :37 because GitHub delays jobs queued at the top of the hour.
+    # GitHub runs schedules on a best-effort basis, so the real gap can be longer.
+    # This check never wakes a Render server that is allowed to sleep (see checkRender).
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
-  actions: read
+  actions: write # read run history, and re-enable this schedule (see the last job)
 
 concurrency:
   group: pages
@@ -56,3 +59,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # GitHub turns off scheduled workflows in a public repo after 60 days without a commit.
+  # Re-enabling it from the workflow itself keeps the automatic check running (free).
+  stay-enabled:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/status.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
