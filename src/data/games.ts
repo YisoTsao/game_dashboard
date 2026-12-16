@@ -236,5 +236,23 @@ export const GAMES: Game[] = [
     },
     confirmed: true,
     uptime: [STATIC_HOST('GitHub Pages')],
+  },  {
+    id: 'asset-generator',
+    name: 'Asset Generator',
+    tagline: '3D 資產生產器 · 地圖編輯器原型',
+    kind: 'web',
+    color: '#0E9F7A',
+    glyph: '模',
+    tags: ['3D', '工具', '編輯器'],
+    playUrl: 'https://yisotsao.github.io/asset-generator/editor/prototype.html',
+    repo: 'YisoTsao/asset-generator',
+    services: {
+      githubPages: {
+        repo: 'YisoTsao/asset-generator',
+        url: 'https://yisotsao.github.io/asset-generator/editor/prototype.html',
+      },
+    },
+    confirmed: true,
+    uptime: [STATIC_HOST('GitHub Pages')],
   },
 ];

@@ -473,6 +473,77 @@ const tokyoTrip: Scene = (id) => (
   </>
 );
 
+const assetGenerator: Scene = (id) => {
+  const s = 22;
+  const tiles: ReactNode[] = [];
+  // A 6×6 editor grid seen from above at an angle, with a few generated assets on it.
+  for (let row = 0; row < 6; row++)
+    for (let col = 0; col < 6; col++) {
+      const x = 320 + (col - row) * s;
+      const y = 130 + (col + row) * (s / 2);
+      tiles.push(
+        <path
+          key={`t${row}${col}`}
+          d={`M${x} ${y} L${x + s} ${y + s / 2} L${x} ${y + s} L${x - s} ${y + s / 2} Z`}
+          fill={(row + col) % 2 ? '#1f3b36' : '#24463f'}
+          stroke="#3fd6a8"
+          strokeOpacity="0.35"
+        />,
+      );
+    }
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('bg')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#0f1d22" />
+          <stop offset="1" stopColor="#173a33" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+      {/* Blueprint grid lines */}
+      <g stroke="#3fd6a8" strokeOpacity="0.08">
+        {Array.from({ length: 17 }, (_, i) => (
+          <line key={`v${i}`} x1={i * 40} y1="0" x2={i * 40} y2="360" />
+        ))}
+        {Array.from({ length: 10 }, (_, i) => (
+          <line key={`h${i}`} x1="0" y1={i * 40} x2="640" y2={i * 40} />
+        ))}
+      </g>
+      {tiles}
+      {/* House: walls and a gable roof */}
+      {cube(276, 150, 22, '#e8d9b8', '#c9a77a', '#b58f62', 'house')}
+      <path d="M254 161 L276 128 L298 161 L276 172 Z" fill="#d2691e" />
+      {/* Tree */}
+      <rect x="361" y="176" width="6" height="22" fill="#7a5233" />
+      <circle cx="364" cy="168" r="18" fill="#4cc38a" />
+      <circle cx="356" cy="160" r="10" fill="#6fe0a6" />
+      {/* Crystal */}
+      <path d="M320 178 L332 204 L320 226 L308 204 Z" fill="#7fe8ff" />
+      <path d="M320 178 L332 204 L320 226 Z" fill="#4bb9d9" />
+      {/* Crate */}
+      {cube(386, 214, 10, '#c98a4b', '#a06a43', '#8a5a3a', 'crate')}
+      {/* Selected tile with a move gizmo */}
+      <path d="M320 238 L342 249 L320 260 L298 249 Z" fill="none" stroke="#ffd36e" strokeWidth="2" />
+      <g strokeWidth="3" strokeLinecap="round">
+        <line x1="320" y1="249" x2="320" y2="214" stroke="#5ab8f0" />
+        <line x1="320" y1="249" x2="350" y2="264" stroke="#f2706b" />
+        <line x1="320" y1="249" x2="290" y2="264" stroke="#6fdc6a" />
+      </g>
+      {/* Side panel of the editor */}
+      <g transform="translate(500 40)">
+        <rect width="120" height="280" rx="12" fill="#171c22" opacity="0.9" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i} transform={`translate(14 ${20 + i * 50})`}>
+            <rect width="34" height="34" rx="6" fill={['#d2691e', '#4cc38a', '#7fe8ff', '#c98a4b', '#9d8cff'][i]} opacity="0.85" />
+            <rect x="44" y="8" width="50" height="6" rx="3" fill="#93a3b1" />
+            <rect x="44" y="20" width="34" height="6" rx="3" fill="#3a4651" />
+          </g>
+        ))}
+      </g>
+    </>
+  );
+};
+
 /** A neutral fallback for a game added without its own scene. */
 const generic =
   (color: string, glyph: string): Scene =>
@@ -501,6 +572,7 @@ const SCENES: Record<string, Scene> = {
   'calorie-count': calorieCount,
   'infinity-web': infinityWeb,
   'tokyo-trip': tokyoTrip,
+  'asset-generator': assetGenerator,
 };
 
 export function hasScene(gameId: string) {
