@@ -78,8 +78,15 @@ describe('checkGame', () => {
       fetch: fakeFetch({ 'https://api.g/health': [503, { ok: false, db: 'error', error: 'connection refused' }] }),
     });
     expect(bad.supabase).toMatchObject({ level: 'down', detail: expect.stringContaining('connection refused') });
-    // Not deployed yet: 404, or an SPA page with 200 -> use the REST probe instead.
-    for (const missing of [[404, 'Not Found'], [200, '<html>app</html>']] as [number, string][]) {
+    // Says nothing about the database -> use the REST probe instead: not deployed yet (404), an SPA
+    // page, a rate-limit / challenge page (429), or JSON without a `db` field (迷霧之森's /health).
+    const noDb: [number, unknown][] = [
+      [404, 'Not Found'],
+      [200, '<html>app</html>'],
+      [429, '<html>Too Many Requests</html>'],
+      [200, { ok: true, rooms: 1, players: 0 }],
+    ];
+    for (const missing of noDb) {
       const r = await checkGame(game, {
         env: {},
         fetch: fakeFetch({ 'https://api.g/health': missing, 'https://abc.supabase.co/rest/v1/': [200, { swagger: '2.0' }] }),

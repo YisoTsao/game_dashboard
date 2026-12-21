@@ -127,7 +127,7 @@ export default function App() {
         >
           <LogoMark size={38} />
           <span className="brand-name">
-            Yiso Arcade <b>V2</b> 遊戲大廳
+            Yiso Arcade
           </span>
         </a>
         <nav className="nav" aria-label="主選單">

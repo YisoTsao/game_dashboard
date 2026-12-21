@@ -121,22 +121,27 @@ async function checkSupabase(ctx: Ctx, cfg: NonNullable<Game['services']['supaba
 /**
  * Calls the game's own health route, which runs a real query on its database.
  * Expected answer: 200 {"ok":true,"db":"ok"}, or 503 {"ok":false,"db":"error", ...}.
- * Returns undefined when the route does not exist yet (404, or a 200 that is not JSON, e.g. an SPA
- * fallback page), so the caller can use the older checks.
+ * Only an answer with a `db` field speaks for the database. Anything else returns undefined, so the
+ * caller uses the Supabase checks instead:
+ * - 404 / 405: the route does not exist yet.
+ * - JSON without `db` (e.g. 迷霧之森's /health, which only reports rooms and players and never
+ *   queries the database).
+ * - Not JSON (an SPA fallback page, or a 429 / Cloudflare challenge page when the server is
+ *   rate limited): that says nothing about the database.
  */
 async function gameHealth(ctx: Ctx, url: string): Promise<ServiceStatus | undefined> {
   try {
     const res = await request(ctx, url, { accept: 'application/json' }, RENDER_WAKE_MS);
-    const body = typeof res.body === 'object' && res.body ? (res.body as { ok?: boolean; db?: string; error?: string }) : undefined;
-    if (res.status === 404 || res.status === 405 || (res.status === 200 && !body)) return undefined;
     const paused = detectPausedPage(res);
     if (paused) return { level: 'down', detail: paused, paused: true, source: 'api', link: url };
-    const dbOk = body?.db === 'ok' || (body?.db === undefined && body?.ok === true);
-    if (res.status === 200 && dbOk) return { level: 'ok', detail: '遊戲伺服器成功查詢資料庫（/health）。', source: 'api', link: url };
-    const why = body?.error ?? body?.db ?? `HTTP ${res.status}`;
+    const body = typeof res.body === 'object' && res.body ? (res.body as { ok?: boolean; db?: unknown; error?: string }) : undefined;
+    if (!body || typeof body.db !== 'string') return undefined;
+    if (res.status === 200 && body.db === 'ok') return { level: 'ok', detail: '遊戲伺服器成功查詢資料庫（/health）。', source: 'api', link: url };
+    const why = body.error ?? (body.db !== 'ok' ? body.db : `HTTP ${res.status}`);
     return { level: 'down', detail: `遊戲伺服器回報資料庫有問題（${why}）。`, source: 'api', link: url };
-  } catch (err) {
-    return { ...errorStatus(err), detail: `遊戲伺服器 /health 沒有回應：${errorStatus(err).detail.replace(/^連不上：/, '')}。`, link: url };
+  } catch {
+    // The server did not answer: that is the Render check's job, not proof the database is down.
+    return undefined;
   }
 }
 
