@@ -544,6 +544,80 @@ const assetGenerator: Scene = (id) => {
   );
 };
 
+const afterburst: Scene = (id) => {
+  const r = rand(29);
+  const hues = ['#ff4f6d', '#4dff9a', '#4fb8ff'];
+  // Photons flung out of a burst in the upper left, and a ring of gathered light at lower right.
+  const sparks = Array.from({ length: 70 }, (_, i) => {
+    const a = r() * Math.PI * 2;
+    const d = 30 + r() * 220;
+    const x = 210 + Math.cos(a) * d;
+    const y = 150 + Math.sin(a) * d * 0.8;
+    const len = 6 + r() * 16;
+    return (
+      <line
+        key={i}
+        x1={x}
+        y1={y}
+        x2={x + Math.cos(a) * len}
+        y2={y + Math.sin(a) * len * 0.8}
+        stroke={hues[i % 3]}
+        strokeWidth={1.5 + r() * 2}
+        strokeLinecap="round"
+        opacity={0.5 + r() * 0.5}
+      />
+    );
+  });
+  const orbit = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    return <circle key={i} cx={470 + Math.cos(a) * 58} cy={240 + Math.sin(a) * 58} r={5} fill={hues[i % 3]} />;
+  });
+  return (
+    <>
+      <defs>
+        <radialGradient id={id('bg')} cx="0.35" cy="0.4" r="0.9">
+          <stop offset="0" stopColor="#3a0f3f" />
+          <stop offset="0.6" stopColor="#140a2a" />
+          <stop offset="1" stopColor="#05040f" />
+        </radialGradient>
+        <radialGradient id={id('burst')}>
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.25" stopColor="#ffd1ec" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ff4fa0" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('glow')}>
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#9d8cff" stopOpacity="0" />
+        </radialGradient>
+        <filter id={id('blur')} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('bg')})`} />
+      {/* Neon grid floor */}
+      <g stroke="#ff4fa0" strokeWidth="1" opacity="0.22">
+        {Array.from({ length: 9 }, (_, i) => (
+          <line key={`h${i}`} x1="0" y1={250 + i * i * 2} x2="640" y2={250 + i * i * 2} />
+        ))}
+        {Array.from({ length: 15 }, (_, i) => (
+          <line key={`v${i}`} x1={320 + (i - 7) * 20} y1="250" x2={320 + (i - 7) * 140} y2="360" />
+        ))}
+      </g>
+      {stars(83, 50, 240, '#ffd1ec')}
+      <circle cx="210" cy="150" r="120" fill={`url(#${id('burst')})`} />
+      <g filter={`url(#${id('blur')})`}>{sparks}</g>
+      {sparks}
+      {/* Gathered photons orbiting the player, flung back as a white nova */}
+      <circle cx="470" cy="240" r="90" fill={`url(#${id('glow')})`} />
+      <circle cx="470" cy="240" r="58" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.5" />
+      <g filter={`url(#${id('blur')})`}>{orbit}</g>
+      {orbit}
+      <circle cx="470" cy="240" r="10" fill="#fff" />
+      <path d="M455 225 Q360 190 280 175" stroke="#fff" strokeWidth="3" fill="none" strokeDasharray="2 8" strokeLinecap="round" opacity="0.7" />
+    </>
+  );
+};
+
 /** A neutral fallback for a game added without its own scene. */
 const generic =
   (color: string, glyph: string): Scene =>
@@ -573,6 +647,7 @@ const SCENES: Record<string, Scene> = {
   'infinity-web': infinityWeb,
   'tokyo-trip': tokyoTrip,
   'asset-generator': assetGenerator,
+  afterburst,
 };
 
 export function hasScene(gameId: string) {
