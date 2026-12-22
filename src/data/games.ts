@@ -236,7 +236,8 @@ export const GAMES: Game[] = [
     },
     confirmed: true,
     uptime: [STATIC_HOST('GitHub Pages')],
-  },  {
+  },
+  {
     id: 'asset-generator',
     name: 'Asset Generator',
     tagline: '3D 資產生產器 · 地圖編輯器原型',
@@ -251,6 +252,23 @@ export const GAMES: Game[] = [
         repo: 'YisoTsao/asset-generator',
         url: 'https://yisotsao.github.io/asset-generator/editor/prototype.html',
       },
+    },
+    confirmed: true,
+    uptime: [STATIC_HOST('GitHub Pages')],
+  },
+  {
+    id: 'afterburst',
+    name: '爆後追光',
+    tagline: 'AFTERBURST · 霓虹粒子街機',
+    kind: 'game',
+    color: '#FF4FA0',
+    glyph: '爆',
+    tags: ['街機', '粒子', '單手操作'],
+    // Single static HTML file with no build step, served by GitHub Pages from the branch (no Actions workflow).
+    playUrl: 'https://yisotsao.github.io/afterburst/',
+    repo: 'YisoTsao/afterburst',
+    services: {
+      githubPages: { repo: 'YisoTsao/afterburst', url: 'https://yisotsao.github.io/afterburst/' },
     },
     confirmed: true,
     uptime: [STATIC_HOST('GitHub Pages')],
