@@ -273,4 +273,21 @@ export const GAMES: Game[] = [
     confirmed: true,
     uptime: [STATIC_HOST('GitHub Pages')],
   },
+  {
+    id: 'pocket-factory',
+    name: '天空方舟計畫',
+    tagline: 'Pocket Factory · 浮島自動化工廠',
+    kind: 'game',
+    color: '#8FD468',
+    glyph: '工',
+    tags: ['自動化', '建造', '模擬'],
+    // Runs entirely in the browser (simulation in a worker, local save): no server or database.
+    playUrl: 'https://pocket-factory-lemon.vercel.app/',
+    repo: 'YisoTsao/pocket-factory',
+    services: {
+      vercel: { project: 'pocket-factory', url: 'https://pocket-factory-lemon.vercel.app/' },
+    },
+    confirmed: true,
+    uptime: [STATIC_HOST('Vercel')],
+  },
 ];
