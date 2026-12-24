@@ -167,6 +167,23 @@ export const GAMES: Game[] = [
     uptime: [STATIC_HOST('Vercel')],
   },
   {
+    id: 'blossom-jam',
+    name: '花語果醬小舖',
+    tagline: 'Blossom & Jam · 種花、做果醬、讀懂客人心情',
+    kind: 'game',
+    color: '#F6B8C1',
+    glyph: '花',
+    tags: ['經營', '療癒', '休閒'],
+    // Runs entirely in the browser (Phaser, progress in localStorage): no server or database.
+    playUrl: 'https://blossom-jam.vercel.app/',
+    repo: 'YisoTsao/blossom-jam',
+    services: {
+      vercel: { project: 'blossom-jam', url: 'https://blossom-jam.vercel.app/' },
+    },
+    confirmed: true,
+    uptime: [STATIC_HOST('Vercel')],
+  },
+  {
     id: 'calorie-count',
     name: '卡洛里計算',
     tagline: 'Calo Circle',

@@ -340,6 +340,120 @@ const meowExpress: Scene = (id) => {
   );
 };
 
+const blossomJam: Scene = (id) => {
+  const ink = '#6d544c';
+  const daisy = (x: number, y: number, s: number, petal = '#fffaf0') => (
+    <g key={`d${x}-${y}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <ellipse key={i} cy="-13" rx="6.5" ry="11" transform={`rotate(${i * 45})`} fill={petal} stroke={ink} strokeWidth="1.6" />
+      ))}
+      <circle r="8" fill="#efc868" stroke={ink} strokeWidth="1.6" />
+    </g>
+  );
+  /** A flower growing out of a mound of soil in the garden bed. */
+  const plant = (x: number, y: number, petal: string) => (
+    <g key={`p${x}-${y}`}>
+      <ellipse cx={x} cy={y + 24} rx="34" ry="11" fill="#8a6353" />
+      <path d={`M${x} ${y + 22} V${y}`} stroke="#6f9a6b" strokeWidth="5" />
+      <path d={`M${x} ${y + 18} q-20 -2 -22 -14 q18 0 22 14 q4 -14 22 -14 q-2 12 -22 14 Z`} fill="#8dba84" stroke={ink} strokeWidth="1.5" />
+      {daisy(x, y - 8, 1.05, petal)}
+    </g>
+  );
+  const jar = (x: number, y: number, jam: string) => (
+    <g key={`j${x}`} transform={`translate(${x} ${y})`} stroke={ink} strokeWidth="2">
+      <rect x="-17" y="-36" width="34" height="36" rx="8" fill={jam} />
+      <rect x="-15" y="-46" width="30" height="11" rx="4" fill="#fff6e6" />
+      <rect x="-10" y="-26" width="20" height="16" rx="3" fill="#fff6e6" strokeWidth="1.2" />
+      <path d="M0 -13 c-10 -6 -5 -12 0 -8 c5 -4 10 2 0 8 Z" fill="#d9667b" stroke="none" />
+    </g>
+  );
+  const tree = (x: number, y: number, s: number) => (
+    <g key={`t${x}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect x="-5" y="20" width="10" height="40" fill="#b99a80" />
+      <circle r="36" fill="#a9c9a0" />
+      <circle cx="-22" cy="12" r="22" fill="#a9c9a0" />
+      <circle cx="22" cy="12" r="22" fill="#a9c9a0" />
+      {[[-18, -8], [6, -20], [18, 6], [-6, 10], [-28, 14]].map(([cx, cy]) => (
+        <circle key={cx} cx={cx} cy={cy} r="4" fill="#f6b8c1" />
+      ))}
+    </g>
+  );
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#cfe0ea" />
+          <stop offset="1" stopColor="#fdeee0" />
+        </linearGradient>
+        <linearGradient id={id('grass')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c6dcb4" />
+          <stop offset="1" stopColor="#9dc293" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+      <path d="M0 130 Q160 80 330 125 T640 110 V360 H0 Z" fill="#d5e4c3" />
+      {[tree(50, 88, 1), tree(160, 96, 0.8), tree(290, 88, 0.95)]}
+      <path d="M0 170 Q320 150 640 170 V360 H0 Z" fill={`url(#${id('grass')})`} />
+      {/* Picket fence */}
+      <g fill="#f3dcc0" stroke={ink} strokeWidth="1.5">
+        <rect x="-4" y="144" width="350" height="8" />
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d={`M${6 + i * 29} 172 V132 l8 -9 l8 9 V172 Z`} />
+        ))}
+      </g>
+      {/* Garden bed */}
+      <rect x="26" y="184" width="306" height="190" rx="16" fill="#c9a183" stroke={ink} strokeWidth="3" />
+      {[plant(82, 226, '#fffaf0'), plant(180, 226, '#f6b8c1'), plant(278, 226, '#fffaf0')]}
+      {[plant(82, 308, '#d9c5ee'), plant(180, 308, '#fffaf0'), plant(278, 308, '#f6b8c1')]}
+      {/* The stall: back wall, customer, counter and striped awning */}
+      <rect x="372" y="110" width="236" height="250" fill="#f5dfc6" stroke={ink} strokeWidth="3" />
+      <g stroke="#e6c8a8" strokeWidth="2">
+        {[411, 450, 490, 530, 569].map((x) => (
+          <line key={x} x1={x} y1="112" x2={x} y2="250" />
+        ))}
+      </g>
+      {/* Cat customer with a scarf */}
+      <g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M456 262 Q456 222 490 222 Q524 222 524 262 Z" fill="#dcae7c" />
+        <path d="M454 178 L458 142 L478 160 H502 L522 142 L526 178 Q528 222 490 222 Q452 222 454 178 Z" fill="#e6bd8c" />
+        <path d="M462 218 Q490 232 518 218 L518 230 Q490 244 462 230 Z" fill="#b8485c" />
+        <path d="M500 234 l12 -2 l3 24 l-13 1 Z" fill="#b8485c" />
+      </g>
+      <g stroke={ink} strokeWidth="2.2" fill="none" strokeLinecap="round">
+        <path d="M468 187 q6 -7 12 0 M500 187 q6 -7 12 0 M484 203 q3 4 6 0 q3 4 6 0" />
+        <path d="M456 200 l-14 -3 M456 206 l-14 2 M524 200 l14 -3 M524 206 l14 2" strokeWidth="1.5" />
+      </g>
+      <path d="M486 196 h8 l-4 5 Z" fill="#d9667b" />
+      <circle cx="466" cy="202" r="6" fill="#f3a6a6" opacity="0.7" />
+      <circle cx="514" cy="202" r="6" fill="#f3a6a6" opacity="0.7" />
+      <rect x="360" y="258" width="260" height="110" fill="#dcb592" stroke={ink} strokeWidth="3" />
+      <rect x="352" y="250" width="276" height="16" rx="6" fill="#fff6e6" stroke={ink} strokeWidth="2.5" />
+      {[jar(396, 250, '#e2566b'), jar(434, 250, '#f0a35c'), jar(588, 250, '#b99ad8')]}
+      {/* Posy on the counter front */}
+      <path d="M462 304 L518 304 L490 354 Z" fill="#a9d3c4" stroke={ink} strokeWidth="2" />
+      {[daisy(470, 298, 0.8), daisy(510, 298, 0.8, '#f6b8c1'), daisy(490, 288, 0.9)]}
+      {Array.from({ length: 8 }, (_, i) => {
+        const x = 346 + i * 36;
+        return (
+          <path
+            key={i}
+            d={`M${x + (4 - i) * 3} 72 H${x + 36 + (3 - i) * 3} L${x + 36} 122 a18 14 0 0 1 -36 0 Z`}
+            fill={i % 2 ? '#fff6e6' : '#ec9fae'}
+            stroke={ink}
+            strokeWidth="2.5"
+          />
+        );
+      })}
+      {(() => {
+        const r = rand(53);
+        return Array.from({ length: 16 }, (_, i) => (
+          <ellipse key={i} cx={r() * 640} cy={r() * 340} rx="5" ry="3" fill="#f6b8c1" opacity={0.5 + r() * 0.5} transform={`rotate(${r() * 20})`} />
+        ));
+      })()}
+    </>
+  );
+};
+
 const calorieCount: Scene = (id) => (
   <>
     <defs>
@@ -753,6 +867,7 @@ const SCENES: Record<string, Scene> = {
   'xiangqi-arena': xiangqiArena,
   driftfizz,
   'meow-express': meowExpress,
+  'blossom-jam': blossomJam,
   'calorie-count': calorieCount,
   'infinity-web': infinityWeb,
   'tokyo-trip': tokyoTrip,
