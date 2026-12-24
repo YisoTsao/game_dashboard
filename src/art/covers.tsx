@@ -618,6 +618,116 @@ const afterburst: Scene = (id) => {
   );
 };
 
+/** One isometric box on a w×d footprint (tile units) of height h, with its back corner at tile (c, r). */
+function isoBox(c: number, r: number, w: number, d: number, h: number, z: number, colors: [string, string, string], key?: string) {
+  const at = (cc: number, rr: number, zz: number) => `${320 + (cc - rr) * 26} ${92 + (cc + rr) * 13 - zz}`;
+  const [top, left, right] = colors;
+  return (
+    <g key={key}>
+      <path d={`M${at(c, r + d, z)} L${at(c + w, r + d, z)} L${at(c + w, r + d, z + h)} L${at(c, r + d, z + h)} Z`} fill={left} />
+      <path d={`M${at(c + w, r, z)} L${at(c + w, r + d, z)} L${at(c + w, r + d, z + h)} L${at(c + w, r, z + h)} Z`} fill={right} />
+      <path d={`M${at(c, r, z + h)} L${at(c + w, r, z + h)} L${at(c + w, r + d, z + h)} L${at(c, r + d, z + h)} Z`} fill={top} />
+    </g>
+  );
+}
+
+const pocketFactory: Scene = (id) => {
+  const cream: [string, string, string] = ['#fff3d6', '#f3dfb8', '#d9c096'];
+  const teal: [string, string, string] = ['#3f9a8d', '#2f7f76', '#225f5a'];
+  const amber: [string, string, string] = ['#f7b844', '#e09a2c', '#b9781d'];
+  const belt: [string, string, string] = ['#3a4d55', '#e0a233', '#b9781d'];
+  const tile = (c: number, r: number, z = 0) => ({ x: 320 + (c - r) * 26, y: 92 + (c + r) * 13 - z });
+  /** Ore, ingots and plates riding a belt. */
+  const item = (c: number, r: number, color: string) => {
+    const { x, y } = tile(c, r, 9);
+    return (
+      <g key={`${c}-${r}`}>
+        <ellipse cx={x} cy={y + 2} rx="7" ry="4" fill="#1d2b30" opacity="0.4" />
+        <path d={`M${x - 6} ${y - 3} L${x} ${y - 7} L${x + 6} ${y - 3} L${x + 6} ${y + 1} L${x} ${y + 4} L${x - 6} ${y + 1} Z`} fill={color} />
+      </g>
+    );
+  };
+  const r0 = rand(41);
+  const ore = Array.from({ length: 22 }, (_, i) => {
+    const { x, y } = tile(0.4 + r0() * 2.6, 6.4 + r0() * 3);
+    return <path key={i} d={`M${x - 6} ${y + 3} L${x - 3} ${y - 4} L${x + 3} ${y - 5} L${x + 6} ${y + 3} Z`} fill={i % 3 ? '#8fb4d6' : '#6d7f92'} />;
+  });
+  const tree = (c: number, r: number) => {
+    const { x, y } = tile(c, r);
+    return (
+      <g key={`t${c}-${r}`}>
+        <ellipse cx={x + 9} cy={y + 1} rx="14" ry="5" fill="#2f6b3a" opacity="0.35" />
+        <rect x={x - 2} y={y - 12} width="4" height="13" fill="#7a4a2c" />
+        <circle cx={x} cy={y - 21} r="13" fill="#3f9b52" />
+        <circle cx={x - 3} cy={y - 25} r="8" fill="#64bd5e" />
+      </g>
+    );
+  };
+  const cloud = (x: number, y: number, s: number) => (
+    <g key={`c${x}`} transform={`translate(${x} ${y}) scale(${s})`} fill="#fff" opacity="0.85">
+      <ellipse rx="52" ry="14" />
+      <circle cx="-16" cy="-10" r="17" />
+      <circle cx="12" cy="-14" r="22" />
+    </g>
+  );
+  const flag = tile(5.2, 2, 104);
+  const smoke = tile(3.5, 7, 52);
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2f9bd6" />
+          <stop offset="1" stopColor="#c9f0f4" />
+        </linearGradient>
+        <linearGradient id={id('rock')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c98a5b" />
+          <stop offset="1" stopColor="#7a4a36" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+      {cloud(90, 90, 1)}
+      {cloud(560, 70, 0.8)}
+      {/* The floating island: rock underside, then the grass top */}
+      <path d="M60 222 L120 272 L190 300 L250 346 L320 360 L400 344 L460 304 L530 268 L580 222 Z" fill={`url(#${id('rock')})`} />
+      <path d="M320 92 L580 222 L320 352 L60 222 Z" fill="#5fae4c" />
+      <path d="M320 84 L580 214 L320 344 L60 214 Z" fill="#8fd468" />
+      <path d="M320 84 L450 149 L190 279 L60 214 Z" fill="#a3e07a" opacity="0.5" />
+      <ellipse cx="184" cy="214" rx="68" ry="32" fill="#9aa88c" />
+      {ore}
+      {[tree(1, 1.6), tree(1.4, 4), tree(9.2, 1.4)]}
+      {/* Headquarters: stepped cream storeys, amber ledges and a teal clock tower */}
+      {isoBox(3, 0.8, 4, 4, 6, 0, teal)}
+      {isoBox(3.4, 1.2, 3.2, 3.2, 28, 6, cream)}
+      {isoBox(3.2, 1, 3.6, 3.6, 5, 34, amber)}
+      {isoBox(3.9, 1.7, 2.2, 2.2, 22, 39, cream)}
+      {isoBox(3.7, 1.5, 2.6, 2.6, 5, 61, amber)}
+      {isoBox(4.3, 2.1, 1.4, 1.4, 22, 66, teal)}
+      <circle cx={tile(5, 3.5, 77).x} cy={tile(5, 3.5, 77).y} r="7" fill="#fff" stroke="#f7b844" strokeWidth="2.5" />
+      <line x1={flag.x} y1={flag.y + 18} x2={flag.x} y2={flag.y - 18} stroke="#1d3f42" strokeWidth="2.5" />
+      <path d={`M${flag.x} ${flag.y - 18} L${flag.x + 24} ${flag.y - 11} L${flag.x} ${flag.y - 3} Z`} fill="#ee5548" />
+      {/* Production line: miner, furnace, press, then up the belt into the headquarters */}
+      {isoBox(5.1, 4.8, 0.8, 2.6, 6, 0, belt)}
+      {isoBox(2.6, 7.4, 6, 0.8, 6, 0, belt)}
+      {[item(5.5, 5.4, '#f7b844'), item(5.5, 6.5, '#f7b844')]}
+      {isoBox(1.2, 7, 1.6, 1.6, 10, 0, teal)}
+      {isoBox(1.6, 7.4, 0.8, 0.8, 34, 10, amber)}
+      {isoBox(3.4, 7, 1.4, 1.6, 26, 0, ['#e07a55', '#c45c3e', '#96422e'])}
+      {isoBox(3.6, 7.2, 0.5, 0.5, 20, 26, ['#5a3a34', '#7d4b40', '#5f3831'])}
+      <g fill="#fff" opacity="0.75">
+        <circle cx={smoke.x} cy={smoke.y} r="6" />
+        <circle cx={smoke.x + 8} cy={smoke.y - 13} r="9" />
+        <circle cx={smoke.x + 20} cy={smoke.y - 28} r="12" />
+      </g>
+      {[item(3.1, 7.8, '#8fb4d6'), item(5.3, 7.8, '#ff9a5a'), item(6, 7.8, '#ff9a5a')]}
+      {isoBox(6.6, 7, 1.4, 1.6, 30, 0, teal)}
+      {isoBox(6.8, 7.2, 1, 1.2, 6, 30, amber)}
+      {tree(9, 6)}
+      {cloud(120, 330, 1.1)}
+      {cloud(540, 322, 1.2)}
+    </>
+  );
+};
+
 /** A neutral fallback for a game added without its own scene. */
 const generic =
   (color: string, glyph: string): Scene =>
@@ -648,6 +758,7 @@ const SCENES: Record<string, Scene> = {
   'tokyo-trip': tokyoTrip,
   'asset-generator': assetGenerator,
   afterburst,
+  'pocket-factory': pocketFactory,
 };
 
 export function hasScene(gameId: string) {
