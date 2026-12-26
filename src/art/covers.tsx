@@ -658,76 +658,133 @@ const assetGenerator: Scene = (id) => {
   );
 };
 
+/** 劈哩啪年 (repo and id still "afterburst"): a girl in a ring of fire, surrounded by Nian beasts. */
 const afterburst: Scene = (id) => {
   const r = rand(29);
-  const hues = ['#ff4f6d', '#4dff9a', '#4fb8ff'];
-  // Photons flung out of a burst in the upper left, and a ring of gathered light at lower right.
-  const sparks = Array.from({ length: 70 }, (_, i) => {
-    const a = r() * Math.PI * 2;
-    const d = 30 + r() * 220;
-    const x = 210 + Math.cos(a) * d;
-    const y = 150 + Math.sin(a) * d * 0.8;
-    const len = 6 + r() * 16;
+  const cx = 330;
+  const cy = 188;
+  const coats: [string, string][] = [
+    ['#8d5cc4', '#f2dcff'],
+    ['#d9772b', '#fff0cf'],
+    ['#d95f8c', '#ffe3ec'],
+  ];
+  // The horde: a jittered grid with a clearing around the girl, drawn back to front.
+  const beasts: ReactNode[] = [];
+  for (let row = 0; row < 11; row++) {
+    for (let col = 0; col < 17; col++) {
+      const x = 44 + col * 38 + (row % 2) * 19 + (r() - 0.5) * 20;
+      const y = 14 + row * 34 + (r() - 0.5) * 16;
+      const coat = coats[Math.floor(r() * coats.length)];
+      if (Math.hypot(x - cx, (y - cy) * 1.1) < 112 || r() < 0.16) continue;
+      beasts.push(
+        <g key={`${row}-${col}`} transform={`translate(${x} ${y}) scale(${0.85 + r() * 0.3})`}>
+          <path d="M-13 -5 L-15 -17 L-5 -11 L0 -16 L5 -11 L15 -17 L13 -5 Q17 11 0 14 Q-17 11 -13 -5 Z" fill={coat[0]} stroke="#fff3dc" strokeWidth="2.5" />
+          <ellipse cy="3" rx="9" ry="7" fill={coat[1]} />
+          <path d="M-7 -2 L-2 1 M7 -2 L2 1" stroke="#2b1230" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="-4" cy="3" r="1.8" fill="#2b1230" />
+          <circle cx="4" cy="3" r="1.8" fill="#2b1230" />
+          <path d="M-3 7 L0 9 L3 7" stroke="#c2262e" strokeWidth="1.8" fill="none" />
+        </g>,
+      );
+    }
+  }
+  const flames = Array.from({ length: 26 }, (_, i) => {
+    const a = (i / 26) * 360;
+    const len = 16 + r() * 18;
+    return <path key={i} transform={`rotate(${a} ${cx} ${cy}) translate(${cx} ${cy - 76})`} d={`M-9 6 Q-6 ${-len * 0.5} 8 ${-len} Q5 ${-len * 0.3} 10 6 Z`} fill={i % 3 ? '#ff8a2b' : '#ffd04a'} />;
+  });
+  // The firecracker string trailing behind her.
+  const crackers = Array.from({ length: 13 }, (_, i) => {
+    const x = cx + 26 + i * 17;
+    const y = cy + 62 + Math.sin(i * 0.6) * 16 + i * 4;
     return (
-      <line
-        key={i}
-        x1={x}
-        y1={y}
-        x2={x + Math.cos(a) * len}
-        y2={y + Math.sin(a) * len * 0.8}
-        stroke={hues[i % 3]}
-        strokeWidth={1.5 + r() * 2}
-        strokeLinecap="round"
-        opacity={0.5 + r() * 0.5}
-      />
+      <g key={i} transform={`translate(${x} ${y}) rotate(${i % 2 ? 28 : -28})`}>
+        <rect x="-5" y="-10" width="10" height="20" rx="2" fill="#dc2b2f" />
+        <path d="M-5 -6 H5 M-5 6 H5" stroke="#ffc53d" strokeWidth="2.5" />
+      </g>
     );
   });
-  const orbit = Array.from({ length: 18 }, (_, i) => {
-    const a = (i / 18) * Math.PI * 2;
-    return <circle key={i} cx={470 + Math.cos(a) * 58} cy={240 + Math.sin(a) * 58} r={5} fill={hues[i % 3]} />;
-  });
+  const lantern = (x: number, y: number) => (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r="46" fill={`url(#${id('glow')})`} />
+      <line y1="-60" y2="-20" stroke="#ffc53d" strokeWidth="2" />
+      <ellipse rx="21" ry="18" fill="#e5352f" />
+      <path d="M-9 -17 Q-16 0 -9 17 M9 -17 Q16 0 9 17" stroke="#ff8a5a" strokeWidth="2" fill="none" />
+      <rect x="-9" y="-21" width="18" height="5" fill="#ffc53d" />
+      <rect x="-9" y="16" width="18" height="5" fill="#ffc53d" />
+      <path d="M-4 21 V36 M0 21 V39 M4 21 V36" stroke="#ffc53d" strokeWidth="2" />
+    </g>
+  );
   return (
     <>
       <defs>
-        <radialGradient id={id('bg')} cx="0.35" cy="0.4" r="0.9">
-          <stop offset="0" stopColor="#3a0f3f" />
-          <stop offset="0.6" stopColor="#140a2a" />
-          <stop offset="1" stopColor="#05040f" />
-        </radialGradient>
-        <radialGradient id={id('burst')}>
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.25" stopColor="#ffd1ec" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#ff4fa0" stopOpacity="0" />
+        <radialGradient id={id('floor')} cx="0.52" cy="0.52" r="0.7">
+          <stop offset="0" stopColor="#2f8f8c" />
+          <stop offset="0.6" stopColor="#1d5a68" />
+          <stop offset="1" stopColor="#10313b" />
         </radialGradient>
         <radialGradient id={id('glow')}>
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.8" />
-          <stop offset="1" stopColor="#9d8cff" stopOpacity="0" />
+          <stop offset="0" stopColor="#ffdf8a" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ff7a2b" stopOpacity="0" />
         </radialGradient>
-        <filter id={id('blur')} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="3" />
-        </filter>
       </defs>
-      <rect width="640" height="360" fill={`url(#${id('bg')})`} />
-      {/* Neon grid floor */}
-      <g stroke="#ff4fa0" strokeWidth="1" opacity="0.22">
+      <rect width="640" height="360" fill={`url(#${id('floor')})`} />
+      {/* Courtyard paving */}
+      <g stroke="#0d3a46" strokeWidth="2" opacity="0.6">
         {Array.from({ length: 9 }, (_, i) => (
-          <line key={`h${i}`} x1="0" y1={250 + i * i * 2} x2="640" y2={250 + i * i * 2} />
+          <line key={`h${i}`} x1="0" y1={i * 45} x2="640" y2={i * 45} />
         ))}
-        {Array.from({ length: 15 }, (_, i) => (
-          <line key={`v${i}`} x1={320 + (i - 7) * 20} y1="250" x2={320 + (i - 7) * 140} y2="360" />
-        ))}
+        {Array.from({ length: 48 }, (_, i) => {
+          const row = Math.floor(i / 6);
+          const x = (i % 6) * 120 + (row % 2) * 60;
+          return <line key={`v${i}`} x1={x} y1={row * 45} x2={x} y2={row * 45 + 45} />;
+        })}
       </g>
-      {stars(83, 50, 240, '#ffd1ec')}
-      <circle cx="210" cy="150" r="120" fill={`url(#${id('burst')})`} />
-      <g filter={`url(#${id('blur')})`}>{sparks}</g>
-      {sparks}
-      {/* Gathered photons orbiting the player, flung back as a white nova */}
-      <circle cx="470" cy="240" r="90" fill={`url(#${id('glow')})`} />
-      <circle cx="470" cy="240" r="58" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.5" />
-      <g filter={`url(#${id('blur')})`}>{orbit}</g>
-      {orbit}
-      <circle cx="470" cy="240" r="10" fill="#fff" />
-      <path d="M455 225 Q360 190 280 175" stroke="#fff" strokeWidth="3" fill="none" strokeDasharray="2 8" strokeLinecap="round" opacity="0.7" />
+      {beasts}
+      <circle cx={cx} cy={cy} r="150" fill={`url(#${id('glow')})`} />
+      <circle cx={cx} cy={cy} r="78" fill="#2f9c98" />
+      {flames}
+      <circle cx={cx} cy={cy} r="76" fill="none" stroke="#fff0b8" strokeWidth="5" />
+      {crackers}
+      {/* The girl: twin buns, red padded coat, a sparkler in her hand */}
+      <g transform={`translate(${cx} ${cy})`}>
+        <ellipse cy="50" rx="30" ry="8" fill="#0d3a46" opacity="0.45" />
+        <g stroke="#fff3dc" strokeWidth="7" strokeLinejoin="round" fill="#fff3dc">
+          <circle cx="-23" cy="-42" r="11" />
+          <circle cx="23" cy="-42" r="11" />
+          <circle cy="-22" r="27" />
+          <path d="M-17 4 H17 L27 38 H-27 Z" />
+        </g>
+        <path d="M-10 36 V48 M10 36 V48" stroke="#3a1a24" strokeWidth="9" strokeLinecap="round" />
+        <path d="M18 12 L38 -6" stroke="#dc2b2f" strokeWidth="10" strokeLinecap="round" />
+        <path d="M-18 12 L-31 26" stroke="#dc2b2f" strokeWidth="10" strokeLinecap="round" />
+        <path d="M-17 4 H17 L27 38 H-27 Z" fill="#dc2b2f" />
+        <path d="M-25 33 H25 M0 6 V32" stroke="#ffc53d" strokeWidth="4" />
+        <circle cx="-23" cy="-42" r="11" fill="#2a1420" />
+        <circle cx="23" cy="-42" r="11" fill="#2a1420" />
+        <circle cy="-22" r="27" fill="#2a1420" />
+        <ellipse cy="-15" rx="21" ry="18" fill="#ffe6cf" />
+        <path d="M-22 -20 Q0 -36 22 -20 Q12 -48 0 -48 Q-12 -48 -22 -20 Z" fill="#2a1420" />
+        <path d="M-30 -34 H-16 M16 -34 H30" stroke="#dc2b2f" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="-8" cy="-14" r="3.2" fill="#2a1420" />
+        <circle cx="8" cy="-14" r="3.2" fill="#2a1420" />
+        <circle cx="-14" cy="-7" r="3.5" fill="#ff9a8a" />
+        <circle cx="14" cy="-7" r="3.5" fill="#ff9a8a" />
+        <path d="M-4 -6 Q0 -2 4 -6" stroke="#b5332f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <line x1="38" y1="-6" x2="50" y2="-30" stroke="#7a4a2c" strokeWidth="3" />
+        <g stroke="#fff6c9" strokeWidth="3" strokeLinecap="round">
+          {Array.from({ length: 10 }, (_, i) => {
+            const a = (i / 10) * Math.PI * 2;
+            return <line key={i} x1={50 + Math.cos(a) * 5} y1={-32 + Math.sin(a) * 5} x2={50 + Math.cos(a) * 16} y2={-32 + Math.sin(a) * 16} />;
+          })}
+        </g>
+      </g>
+      {/* Tiled eaves and a lantern, clear of the title at upper left */}
+      <rect width="640" height="12" fill="#8f1d22" />
+      {Array.from({ length: 33 }, (_, i) => (
+        <circle key={i} cx={i * 20} cy="12" r="9" fill="#c9302c" stroke="#8f1d22" strokeWidth="2" />
+      ))}
+      {lantern(566, 74)}
     </>
   );
 };
@@ -745,99 +802,143 @@ function isoBox(c: number, r: number, w: number, d: number, h: number, z: number
   );
 }
 
-const pocketFactory: Scene = (id) => {
-  const cream: [string, string, string] = ['#fff3d6', '#f3dfb8', '#d9c096'];
-  const teal: [string, string, string] = ['#3f9a8d', '#2f7f76', '#225f5a'];
-  const amber: [string, string, string] = ['#f7b844', '#e09a2c', '#b9781d'];
-  const belt: [string, string, string] = ['#3a4d55', '#e0a233', '#b9781d'];
-  const tile = (c: number, r: number, z = 0) => ({ x: 320 + (c - r) * 26, y: 92 + (c + r) * 13 - z });
-  /** Ore, ingots and plates riding a belt. */
-  const item = (c: number, r: number, color: string) => {
-    const { x, y } = tile(c, r, 9);
+/** Gearvale 齒輪谷: a town on flat ground, with workshops wall to wall and couriers on the street. */
+const gearvale: Scene = (id) => {
+  const pt = (c: number, r: number, z = 0) => ({ x: 320 + (c - r) * 26, y: 92 + (c + r) * 13 - z });
+  const at = (c: number, r: number, z = 0) => `${pt(c, r, z).x} ${pt(c, r, z).y}`;
+  const slab = (c: number, r: number, w: number, d: number, fill: string) => (
+    <path d={`M${at(c, r)} L${at(c + w, r)} L${at(c + w, r + d)} L${at(c, r + d)} Z`} fill={fill} />
+  );
+  /** A gabled building whose ridge runs along the column axis; the front wall faces lower left. */
+  const house = (c: number, r: number, w: number, d: number, h: number, rise: number, wall: [string, string, string], roof: [string, string]) => {
+    const o = 0.18;
+    const mid = r + d / 2;
+    const top = h + rise;
+    return (
+      <>
+        {isoBox(c, r, w, d, h, 0, wall)}
+        <path d={`M${at(c + w, r, h)} L${at(c + w, mid, top)} L${at(c + w, r + d, h)} Z`} fill={wall[2]} />
+        <path d={`M${at(c - o, r - o, h)} L${at(c + w + o, r - o, h)} L${at(c + w + o, mid, top)} L${at(c - o, mid, top)} Z`} fill={roof[1]} />
+        <path d={`M${at(c - o, r + d + o, h - 3)} L${at(c + w + o, r + d + o, h - 3)} L${at(c + w + o, mid, top)} L${at(c - o, mid, top)} Z`} fill={roof[0]} />
+        <g stroke={roof[1]} strokeWidth="1.5" opacity="0.7">
+          {[0.25, 0.5, 0.75].map((t) => {
+            const row = r + d + o - (d / 2 + o) * t;
+            const z = h - 3 + (rise + 3) * t;
+            return <path key={t} d={`M${at(c - o, row, z)} L${at(c + w + o, row, z)}`} />;
+          })}
+        </g>
+      </>
+    );
+  };
+  /** A window or door on the front (lower left) wall. */
+  const pane = (c: number, r: number, w: number, z: number, h: number, fill: string) => (
+    <path key={`${c}-${r}-${z}`} d={`M${at(c, r, z)} L${at(c + w, r, z)} L${at(c + w, r, z + h)} L${at(c, r, z + h)} Z`} fill={fill} />
+  );
+  const cog = (x: number, y: number, R: number, fill: string, hole: string) => (
+    <g transform={`translate(${x} ${y})`}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <rect key={i} x={-R * 0.2} y={-R * 1.28} width={R * 0.4} height={R * 0.5} rx="1.5" fill={fill} transform={`rotate(${i * 45})`} />
+      ))}
+      <circle r={R} fill={fill} />
+      <circle r={R * 0.45} fill={hole} />
+    </g>
+  );
+  const tree = (c: number, r: number, leaf = '#3f9b52', light = '#64bd5e') => {
+    const { x, y } = pt(c, r);
     return (
       <g key={`${c}-${r}`}>
-        <ellipse cx={x} cy={y + 2} rx="7" ry="4" fill="#1d2b30" opacity="0.4" />
-        <path d={`M${x - 6} ${y - 3} L${x} ${y - 7} L${x + 6} ${y - 3} L${x + 6} ${y + 1} L${x} ${y + 4} L${x - 6} ${y + 1} Z`} fill={color} />
+        <ellipse cx={x + 9} cy={y + 1} rx="15" ry="5" fill="#2f6b3a" opacity="0.35" />
+        <rect x={x - 2} y={y - 12} width="4" height="13" fill="#7a4a2c" />
+        <circle cx={x} cy={y - 23} r="15" fill={leaf} />
+        <circle cx={x - 4} cy={y - 28} r="9" fill={light} />
+      </g>
+    );
+  };
+  /** A courier on a bicycle with a crate behind the saddle. */
+  const courier = (c: number, r: number, shirt: string) => {
+    const { x, y } = pt(c, r);
+    return (
+      <g key={`b${c}`} transform={`translate(${x} ${y})`} strokeLinecap="round">
+        <ellipse cy="1" rx="22" ry="5" fill="#5b4a3a" opacity="0.35" />
+        <g fill="none" stroke="#1d3f42" strokeWidth="2.5">
+          <circle cx="-12" cy="-7" r="8" />
+          <circle cx="12" cy="-7" r="8" />
+        </g>
+        <path d="M-12 -7 L-4 -18 L8 -18 L12 -7 M-4 -18 L0 -7 L8 -18 L10 -23" stroke="#ee5548" strokeWidth="2.5" fill="none" />
+        <rect x="-21" y="-27" width="13" height="11" fill="#d9a05a" stroke="#8a5a2c" strokeWidth="1.5" />
+        <path d="M-3 -20 L1 -34 L9 -24" stroke={shirt} strokeWidth="6" fill="none" strokeLinejoin="round" />
+        <circle cx="2" cy="-42" r="6" fill="#ffd9b5" />
+        <path d="M-5 -43 Q2 -53 9 -43 Z" fill="#2f7f76" />
       </g>
     );
   };
   const r0 = rand(41);
-  const ore = Array.from({ length: 22 }, (_, i) => {
-    const { x, y } = tile(0.4 + r0() * 2.6, 6.4 + r0() * 3);
-    return <path key={i} d={`M${x - 6} ${y + 3} L${x - 3} ${y - 4} L${x + 3} ${y - 5} L${x + 6} ${y + 3} Z`} fill={i % 3 ? '#8fb4d6' : '#6d7f92'} />;
+  const ore = Array.from({ length: 26 }, (_, i) => {
+    const { x, y } = pt(9.2 + r0() * 2.6, -1.4 + r0() * 3.4);
+    return <path key={i} d={`M${x - 8} ${y + 4} L${x - 4} ${y - 5} L${x + 3} ${y - 6} L${x + 8} ${y + 4} Z`} fill={i % 3 ? '#7ea3dc' : '#5e7fb8'} />;
   });
-  const tree = (c: number, r: number) => {
-    const { x, y } = tile(c, r);
+  const brick: [string, string, string] = ['#c9694a', '#b2543a', '#8c3f2c'];
+  const cream: [string, string, string] = ['#fff3d6', '#fbe6bd', '#dcc296'];
+  const stack = (c: number, r: number, z: number, h: number) => (
+    <>
+      {isoBox(c, r, 0.6, 0.6, h, z, brick)}
+      {isoBox(c - 0.08, r - 0.08, 0.76, 0.76, 5, z + h, ['#5a3a34', '#7d4b40', '#5f3831'])}
+    </>
+  );
+  const puff = (c: number, r: number, z: number) => {
+    const { x, y } = pt(c, r, z);
     return (
-      <g key={`t${c}-${r}`}>
-        <ellipse cx={x + 9} cy={y + 1} rx="14" ry="5" fill="#2f6b3a" opacity="0.35" />
-        <rect x={x - 2} y={y - 12} width="4" height="13" fill="#7a4a2c" />
-        <circle cx={x} cy={y - 21} r="13" fill="#3f9b52" />
-        <circle cx={x - 3} cy={y - 25} r="8" fill="#64bd5e" />
+      <g fill="#fff" opacity="0.8">
+        <circle cx={x} cy={y - 6} r="6" />
+        <circle cx={x + 9} cy={y - 18} r="9" />
+        <circle cx={x + 23} cy={y - 31} r="12" />
       </g>
     );
   };
-  const cloud = (x: number, y: number, s: number) => (
-    <g key={`c${x}`} transform={`translate(${x} ${y}) scale(${s})`} fill="#fff" opacity="0.85">
-      <ellipse rx="52" ry="14" />
-      <circle cx="-16" cy="-10" r="17" />
-      <circle cx="12" cy="-14" r="22" />
-    </g>
-  );
-  const flag = tile(5.2, 2, 104);
-  const smoke = tile(3.5, 7, 52);
+  const sign = pt(7.1, 5.4, 45);
   return (
     <>
       <defs>
-        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2f9bd6" />
-          <stop offset="1" stopColor="#c9f0f4" />
+        <linearGradient id={id('grass')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7cc862" />
+          <stop offset="1" stopColor="#a3dd76" />
         </linearGradient>
-        <linearGradient id={id('rock')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c98a5b" />
-          <stop offset="1" stopColor="#7a4a36" />
+        <linearGradient id={id('water')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6fd0ea" />
+          <stop offset="1" stopColor="#2f9bd6" />
         </linearGradient>
       </defs>
-      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
-      {cloud(90, 90, 1)}
-      {cloud(560, 70, 0.8)}
-      {/* The floating island: rock underside, then the grass top */}
-      <path d="M60 222 L120 272 L190 300 L250 346 L320 360 L400 344 L460 304 L530 268 L580 222 Z" fill={`url(#${id('rock')})`} />
-      <path d="M320 92 L580 222 L320 352 L60 222 Z" fill="#5fae4c" />
-      <path d="M320 84 L580 214 L320 344 L60 214 Z" fill="#8fd468" />
-      <path d="M320 84 L450 149 L190 279 L60 214 Z" fill="#a3e07a" opacity="0.5" />
-      <ellipse cx="184" cy="214" rx="68" ry="32" fill="#9aa88c" />
+      <rect width="640" height="360" fill={`url(#${id('grass')})`} />
+      {/* River in the far corner */}
+      <path d="M0 0 H250 Q200 44 120 66 Q50 88 0 142 Z" fill="#e8d6a0" />
+      <path d="M0 0 H228 Q180 36 108 56 Q40 78 0 124 Z" fill={`url(#${id('water')})`} />
+      <path d="M40 34 h34 M96 18 h28 M20 68 h26 M130 34 h22" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.6" />
+      {/* Ore field and streets */}
+      <ellipse cx="596" cy="236" rx="82" ry="44" fill="#9aa88c" transform="translate(-20 -20)" />
       {ore}
-      {[tree(1, 1.6), tree(1.4, 4), tree(9.2, 1.4)]}
-      {/* Headquarters: stepped cream storeys, amber ledges and a teal clock tower */}
-      {isoBox(3, 0.8, 4, 4, 6, 0, teal)}
-      {isoBox(3.4, 1.2, 3.2, 3.2, 28, 6, cream)}
-      {isoBox(3.2, 1, 3.6, 3.6, 5, 34, amber)}
-      {isoBox(3.9, 1.7, 2.2, 2.2, 22, 39, cream)}
-      {isoBox(3.7, 1.5, 2.6, 2.6, 5, 61, amber)}
-      {isoBox(4.3, 2.1, 1.4, 1.4, 22, 66, teal)}
-      <circle cx={tile(5, 3.5, 77).x} cy={tile(5, 3.5, 77).y} r="7" fill="#fff" stroke="#f7b844" strokeWidth="2.5" />
-      <line x1={flag.x} y1={flag.y + 18} x2={flag.x} y2={flag.y - 18} stroke="#1d3f42" strokeWidth="2.5" />
-      <path d={`M${flag.x} ${flag.y - 18} L${flag.x + 24} ${flag.y - 11} L${flag.x} ${flag.y - 3} Z`} fill="#ee5548" />
-      {/* Production line: miner, furnace, press, then up the belt into the headquarters */}
-      {isoBox(5.1, 4.8, 0.8, 2.6, 6, 0, belt)}
-      {isoBox(2.6, 7.4, 6, 0.8, 6, 0, belt)}
-      {[item(5.5, 5.4, '#f7b844'), item(5.5, 6.5, '#f7b844')]}
-      {isoBox(1.2, 7, 1.6, 1.6, 10, 0, teal)}
-      {isoBox(1.6, 7.4, 0.8, 0.8, 34, 10, amber)}
-      {isoBox(3.4, 7, 1.4, 1.6, 26, 0, ['#e07a55', '#c45c3e', '#96422e'])}
-      {isoBox(3.6, 7.2, 0.5, 0.5, 20, 26, ['#5a3a34', '#7d4b40', '#5f3831'])}
-      <g fill="#fff" opacity="0.75">
-        <circle cx={smoke.x} cy={smoke.y} r="6" />
-        <circle cx={smoke.x + 8} cy={smoke.y - 13} r="9" />
-        <circle cx={smoke.x + 20} cy={smoke.y - 28} r="12" />
-      </g>
-      {[item(3.1, 7.8, '#8fb4d6'), item(5.3, 7.8, '#ff9a5a'), item(6, 7.8, '#ff9a5a')]}
-      {isoBox(6.6, 7, 1.4, 1.6, 30, 0, teal)}
-      {isoBox(6.8, 7.2, 1, 1.2, 6, 30, amber)}
-      {tree(9, 6)}
-      {cloud(120, 330, 1.1)}
-      {cloud(540, 322, 1.2)}
+      {slab(-8, 6.7, 32, 1.5, '#b08f66')}
+      {slab(-8, 6.8, 32, 1.3, '#e2c493')}
+      {slab(1.2, -8, 1.3, 14.8, '#e2c493')}
+      {[tree(-1.5, 1.6), tree(0.2, -2), tree(4.6, -1.6, '#d97fa6', '#f5a9c6'), tree(7.2, -2.6), tree(-3.6, 5.2, '#d97fa6', '#f5a9c6')]}
+      {/* Blue-roofed home across the lane */}
+      {house(-2.4, 3.4, 2.6, 2.4, 26, 24, cream, ['#3f7fc4', '#2c5f9c'])}
+      {[pane(-2, 5.8, 0.5, 8, 11, '#ffd98a'), pane(-1.2, 5.8, 0.6, 0, 17, '#8a5a2c'), pane(-0.4, 5.8, 0.4, 8, 11, '#ffd98a')]}
+      {/* Brick foundry, sharing a wall with the bicycle workshop */}
+      {stack(3.4, 2.6, 30, 62)}
+      {house(2.9, 2.8, 2.9, 3.2, 38, 26, brick, ['#d9694a', '#a8482f'])}
+      {stack(4.7, 2.9, 40, 44)}
+      {puff(3.7, 2.9, 98)}
+      {puff(5, 3.2, 90)}
+      {[pane(3.2, 6, 0.6, 12, 14, '#ffb347'), pane(4.1, 6, 0.8, 0, 22, '#3a2a28'), pane(5.1, 6, 0.5, 12, 14, '#ffb347')]}
+      {house(5.8, 2.8, 3.2, 3.2, 32, 32, cream, ['#ee6a55', '#c44a3b'])}
+      {[pane(6.1, 6, 1.1, 5, 15, '#9fdcea'), pane(7.4, 6, 0.6, 0, 20, '#2f7f76'), pane(8.2, 6, 0.6, 5, 15, '#9fdcea')]}
+      {/* Striped awning, then the cog on the roof */}
+      {Array.from({ length: 8 }, (_, i) => (
+        <path key={i} d={`M${at(5.9 + i * 0.38, 6, 27)} L${at(6.28 + i * 0.38, 6, 27)} L${at(6.28 + i * 0.38, 6.5, 21)} L${at(5.9 + i * 0.38, 6.5, 21)} Z`} fill={i % 2 ? '#fff' : '#ee5548'} />
+      ))}
+      {cog(sign.x, sign.y, 17, '#ffc53d', '#c44a3b')}
+      {[courier(1.6, 7.5, '#f7b844'), courier(7.6, 7.5, '#4f8fd6')]}
+      {[tree(-1, 10), tree(2.6, 9.6, '#d97fa6', '#f5a9c6'), tree(5.4, 9.4), tree(10.6, 5.2), tree(9.4, 9.4)]}
     </>
   );
 };
@@ -873,7 +974,7 @@ const SCENES: Record<string, Scene> = {
   'tokyo-trip': tokyoTrip,
   'asset-generator': assetGenerator,
   afterburst,
-  'pocket-factory': pocketFactory,
+  gearvale,
 };
 
 export function hasScene(gameId: string) {
