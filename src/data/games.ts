@@ -275,13 +275,14 @@ export const GAMES: Game[] = [
   },
   {
     id: 'afterburst',
-    name: '爆後追光',
-    tagline: 'AFTERBURST · 霓虹粒子街機',
+    name: '劈哩啪年',
+    tagline: 'Pili Pa Nian · 一個小女孩，對上一萬隻年獸',
     kind: 'game',
-    color: '#FF4FA0',
-    glyph: '爆',
-    tags: ['街機', '粒子', '單手操作'],
-    // Single static HTML file with no build step, served by GitHub Pages from the branch (no Actions workflow).
+    color: '#E5352F',
+    glyph: '年',
+    tags: ['動作', '割草', '年節'],
+    // Replaced 爆後追光 (AFTERBURST) on 2026-12-24 in the same repo, so the id, repo and URL keep the old name.
+    // Static files with no build step, served by GitHub Pages from the branch (no Actions workflow).
     playUrl: 'https://yisotsao.github.io/afterburst/',
     repo: 'YisoTsao/afterburst',
     services: {
@@ -291,18 +292,19 @@ export const GAMES: Game[] = [
     uptime: [STATIC_HOST('GitHub Pages')],
   },
   {
-    id: 'pocket-factory',
-    name: '天空方舟計畫',
-    tagline: 'Pocket Factory · 浮島自動化工廠',
+    id: 'gearvale',
+    name: '齒輪谷',
+    tagline: 'Gearvale · 整座小鎮就是一條生產線',
     kind: 'game',
     color: '#8FD468',
-    glyph: '工',
-    tags: ['自動化', '建造', '模擬'],
-    // Runs entirely in the browser (simulation in a worker, local save): no server or database.
-    playUrl: 'https://pocket-factory-lemon.vercel.app/',
-    repo: 'YisoTsao/pocket-factory',
+    glyph: '齒',
+    tags: ['自動化', '建造', '小鎮'],
+    // Replaced 天空方舟計畫 (Pocket Factory) on 2026-12-26.
+    // Runs entirely in the browser (local save only): no server or database.
+    playUrl: 'https://gearvale.vercel.app/',
+    repo: 'YisoTsao/gearvale',
     services: {
-      vercel: { project: 'pocket-factory', url: 'https://pocket-factory-lemon.vercel.app/' },
+      vercel: { project: 'gearvale', url: 'https://gearvale.vercel.app/' },
     },
     confirmed: true,
     uptime: [STATIC_HOST('Vercel')],
