@@ -309,4 +309,47 @@ export const GAMES: Game[] = [
     confirmed: true,
     uptime: [STATIC_HOST('Vercel')],
   },
+  {
+    id: 'neko-raid',
+    name: '貓咪搜打撤',
+    tagline: 'Neko Raid · 衝進魚市場，搜東西，跳進紙箱撤離',
+    kind: 'game',
+    color: '#F59A3C',
+    glyph: '撤',
+    tags: ['3D', '射擊', '搜打撤'],
+    // Static files with no build step; everything runs in the browser (local save only).
+    playUrl: 'https://neko-raid.vercel.app/',
+    repo: 'YisoTsao/neko-raid',
+    services: {
+      vercel: { project: 'neko-raid', url: 'https://neko-raid.vercel.app/' },
+    },
+    confirmed: true,
+    uptime: [STATIC_HOST('Vercel')],
+  },
+  {
+    id: 'critter-burst',
+    name: '爆燈擂台',
+    tagline: 'Critter Burst · 五隻動物、五種元素的格鬥遊戲',
+    kind: 'game',
+    color: '#FF3F86',
+    glyph: '擂',
+    tags: ['格鬥', '動作', '連線對戰'],
+    playUrl: 'https://critter-burst.vercel.app/',
+    repo: 'YisoTsao/critter-burst',
+    services: {
+      // Render only relays online matches; single-player and same-keyboard play work without it.
+      // Allowed to sleep, so the check never pings it; it reads the Render API instead.
+      render: { serviceId: 'srv-dcpmepnlk1mc73afk730', url: 'https://critter-burst-server.onrender.com/healthz' },
+      vercel: { project: 'critter-burst', url: 'https://critter-burst.vercel.app/' },
+    },
+    confirmed: true,
+    uptime: [
+      STATIC_HOST('Vercel'),
+      {
+        label: 'Render 連線伺服器',
+        level: 'ok',
+        detail: '只有連線對戰會用到，Free 方案閒置 15 分鐘會休眠，第一位開房間的人要等它醒來。其他玩法不受影響。',
+      },
+    ],
+  },
 ];

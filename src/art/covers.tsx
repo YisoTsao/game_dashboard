@@ -943,6 +943,355 @@ const gearvale: Scene = (id) => {
   );
 };
 
+/** 貓咪搜打撤 Neko Raid: 阿橘 leaps through the rats' fish market toward the balloon-lifted escape box. */
+const nekoRaid: Scene = (id) => {
+  const r = rand(53);
+  const awning = (x: number, y: number, w: number, a: string, b: string) => {
+    const n = Math.round(w / 16);
+    return (
+      <g key={x}>
+        <rect x={x + 6} y={y} width={w - 12} height="72" fill="#1b4a5c" />
+        <rect x={x + 6} y={y + 44} width={w - 12} height="28" fill="#8a5a3a" />
+        <rect x={x + 6} y={y + 40} width={w - 12} height="8" fill="#cfeef2" />
+        {Array.from({ length: Math.floor(w / 26) }, (_, i) => (
+          <g key={i} transform={`translate(${x + 20 + i * 26} ${y + 37})`}>
+            <ellipse rx="9" ry="4.5" fill={i % 2 ? '#f28c7a' : '#9fc6dd'} />
+            <path d="M-8 0 L-14 -5 V5 Z" fill={i % 2 ? '#f28c7a' : '#9fc6dd'} />
+            <circle cx="5" cy="-1" r="1.2" fill="#12313d" />
+          </g>
+        ))}
+        {Array.from({ length: n }, (_, i) => (
+          <path key={i} d={`M${x + (i * w) / n} ${y - 20} h${w / n} v24 a${w / n / 2} 7 0 0 1 ${-w / n} 0 Z`} fill={i % 2 ? b : a} />
+        ))}
+      </g>
+    );
+  };
+  const crate = (x: number, y: number, s: number) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect x="-24" y="-40" width="48" height="40" fill="#c48a52" stroke="#6e4326" strokeWidth="3" />
+      <path d="M-24 -27 H24 M-24 -13 H24" stroke="#6e4326" strokeWidth="2.5" />
+      <path d="M-20 -37 L20 -3" stroke="#8f5b34" strokeWidth="5" />
+    </g>
+  );
+  /** A rat of the gang in a dark hoodie, facing left. */
+  const rat = (x: number, y: number, s: number, hood: string, lid: boolean) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`} strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cy="2" rx="30" ry="7" fill="#0b2a35" opacity="0.45" />
+      <path d="M20 -12 Q48 -8 44 -34" stroke="#e2a3a0" strokeWidth="5" fill="none" />
+      <path d="M-10 0 V-10 M11 0 V-10" stroke="#5c5666" strokeWidth="9" />
+      <path d="M-20 -8 Q-24 -46 0 -46 Q24 -46 21 -8 Z" fill={hood} />
+      <circle cx="-14" cy="-76" r="13" fill="#8d8799" />
+      <circle cx="17" cy="-76" r="13" fill="#8d8799" />
+      <circle cx="-14" cy="-76" r="7.5" fill="#e8b0ae" />
+      <circle cx="17" cy="-76" r="7.5" fill="#e8b0ae" />
+      <path d="M-34 -50 Q-20 -76 2 -76 Q25 -74 25 -54 Q22 -36 0 -37 Q-22 -38 -34 -50 Z" fill="#a49eb0" />
+      <circle cx="-34" cy="-51" r="5" fill="#ef8f8f" />
+      <path d="M-18 -66 L-7 -61 M12 -66 L2 -61" stroke="#2a2433" strokeWidth="4" />
+      <circle cx="-11" cy="-56" r="4" fill="#2a2433" />
+      <circle cx="5" cy="-56" r="4" fill="#2a2433" />
+      <path d="M-26 -42 V-37 H-21 V-41" fill="#fff" />
+      {lid ? (
+        <>
+          <ellipse cx="-31" cy="-24" rx="13" ry="25" fill="#c9d6dc" stroke="#62747e" strokeWidth="3" />
+          <ellipse cx="-33" cy="-24" rx="7" ry="15" fill="none" stroke="#93a6b0" strokeWidth="2.5" />
+          <circle cx="-38" cy="-24" r="4.5" fill="#3a4650" />
+        </>
+      ) : (
+        <>
+          <path d="M12 -30 L-20 -25" stroke={hood} strokeWidth="10" />
+          <path d="M-20 -31 H-46 V-23 H-26 L-24 -15 H-17 Z" fill="#33404a" />
+        </>
+      )}
+    </g>
+  );
+  const balloon = (x: number, y: number, fill: string) => (
+    <g key={x}>
+      <path d={`M${x} ${y + 24} Q${x + (548 - x) * 0.3} ${y + 58} 548 150`} stroke="#fff3dc" strokeWidth="1.8" fill="none" />
+      <ellipse cx={x} cy={y} rx="20" ry="24" fill={fill} />
+      <path d={`M${x - 5} ${y + 28} L${x} ${y + 22} L${x + 5} ${y + 28} Z`} fill={fill} />
+      <ellipse cx={x - 7} cy={y - 9} rx="4" ry="7" fill="#fff" opacity="0.55" transform={`rotate(20 ${x - 7} ${y - 9})`} />
+    </g>
+  );
+  const fur = '#f59a3c';
+  const stripe = '#cf6a1f';
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1d6d84" />
+          <stop offset="1" stopColor="#6cc5c4" />
+        </linearGradient>
+        <linearGradient id={id('deck')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b8a92" />
+          <stop offset="1" stopColor="#184a5b" />
+        </linearGradient>
+        <radialGradient id={id('exit')}>
+          <stop offset="0" stopColor="#b8ff9a" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#6be36a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('bulb')}>
+          <stop offset="0" stopColor="#fff2b8" />
+          <stop offset="0.3" stopColor="#ffd978" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#ffd978" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="640" height="200" fill={`url(#${id('sky')})`} />
+      {/* Harbour behind the stalls */}
+      <path d="M0 122 H640 V200 H0 Z" fill="#2b8298" />
+      <path d="M60 122 V52 M60 60 L92 112 H60 M452 122 V38 M452 46 L418 112 H452" stroke="#174f62" strokeWidth="4" fill="#2f7f92" />
+      {awning(-14, 104, 128, '#e5533d', '#fff3dc')}
+      {awning(134, 104, 128, '#f2b63c', '#fff3dc')}
+      {awning(282, 104, 128, '#e5533d', '#fff3dc')}
+      <rect y="172" width="640" height="188" fill={`url(#${id('deck')})`} />
+      {/* Wet deck planks and puddles */}
+      <g stroke="#12404f" strokeWidth="2" opacity="0.55">
+        {[190, 214, 244, 280, 322].map((y) => (
+          <line key={y} x1="0" y1={y} x2="640" y2={y} />
+        ))}
+        {Array.from({ length: 22 }, (_, i) => {
+          const rows = [172, 190, 214, 244, 280, 322, 360];
+          const k = i % 6;
+          const x = r() * 640;
+          return <line key={`j${i}`} x1={x} y1={rows[k]} x2={x + (x - 320) * 0.06} y2={rows[k + 1]} />;
+        })}
+      </g>
+      <ellipse cx="150" cy="300" rx="92" ry="15" fill="#7fd3d6" opacity="0.28" />
+      <ellipse cx="452" cy="336" rx="70" ry="10" fill="#7fd3d6" opacity="0.28" />
+      {/* String of bulbs */}
+      <path d="M0 40 Q160 92 320 46 T640 40" stroke="#123846" strokeWidth="2.5" fill="none" />
+      {[[40, 52], [100, 65], [160, 68], [220, 64], [280, 55], [380, 35], [440, 29]].map(([x, y]) => (
+        <g key={x}>
+          <circle cx={x} cy={y + 6} r="17" fill={`url(#${id('bulb')})`} />
+          <circle cx={x} cy={y + 6} r="4.5" fill="#fff6d2" />
+        </g>
+      ))}
+      {/* The way out: a cardboard box under balloons */}
+      <ellipse cx="548" cy="206" rx="86" ry="26" fill={`url(#${id('exit')})`} />
+      <ellipse cx="548" cy="206" rx="62" ry="17" fill="none" stroke="#c8ff9f" strokeWidth="3" strokeDasharray="10 7" />
+      {[balloon(512, 62, '#ff6b5e'), balloon(586, 58, '#5ac8f0'), balloon(549, 40, '#ffd04a')]}
+      <path d="M512 150 H584 V204 H512 Z" fill="#d9a566" />
+      <path d="M512 150 L498 164 L502 170 L520 158 Z M584 150 L598 164 L594 170 L576 158 Z" fill="#ecc188" />
+      <path d="M512 150 H584 V159 H512 Z" fill="#8a5b30" />
+      <path d="M541 172 h14 v10 h8 l-15 15 l-15 -15 h8 Z" fill="#8a5b30" transform="rotate(180 548 184)" />
+      {crate(34, 250, 0.95)}
+      {crate(84, 258, 0.8)}
+      {rat(494, 284, 0.78, '#3a5c7a', false)}
+      {rat(588, 332, 1.05, '#6a3b52', true)}
+      {/* Muzzle flash and shots from the cat's tin-can pistol */}
+      <g transform="translate(424 204)">
+        <path d="M0 0 L14 -20 L20 -7 L40 -11 L27 2 L42 12 L21 10 L16 24 Z" fill="#ffd04a" />
+        <path d="M4 1 L14 -9 L18 -2 L28 -3 L20 3 L26 9 L16 7 L12 13 Z" fill="#fff8dc" />
+      </g>
+      <path d="M474 201 H496 M506 199 H522" stroke="#fff1a8" strokeWidth="5" strokeLinecap="round" />
+      {/* 阿橘 in mid-pounce, fish backpack on */}
+      <ellipse cx="312" cy="328" rx="78" ry="12" fill="#0b2a35" opacity="0.45" />
+      <path d="M150 262 Q196 262 226 246 M138 236 Q182 242 214 228 M168 288 Q210 284 240 266" stroke="#e8fbff" strokeWidth="4" strokeLinecap="round" fill="none" opacity="0.6" />
+      <g transform="translate(312 222) rotate(-8)" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-60 24 Q-108 26 -104 -14 Q-102 -32 -88 -34" stroke="#7a3510" strokeWidth="20" fill="none" />
+        <path d="M-60 24 Q-108 26 -104 -14 Q-102 -32 -88 -34" stroke={fur} strokeWidth="14" fill="none" />
+        <path d="M-98 6 L-109 10 M-96 -10 L-111 -10" stroke={stripe} strokeWidth="5" />
+        <path d="M-46 34 L-76 58 M-22 42 L-40 74" stroke="#7a3510" strokeWidth="24" />
+        <path d="M-46 34 L-76 58 M-22 42 L-40 74" stroke={fur} strokeWidth="18" />
+        <path d="M-73 56 L-78 60 M-38 71 L-41 76" stroke="#fff3dc" strokeWidth="17" />
+        <ellipse cx="-20" cy="22" rx="54" ry="34" fill={fur} stroke="#7a3510" strokeWidth="3.5" />
+        <path d="M-10 53 Q24 52 32 32 Q10 34 -10 53 Z" fill="#fff3dc" />
+        <path d="M-68 14 L-56 20 M-66 32 L-54 32" stroke={stripe} strokeWidth="6" />
+        {/* Fish backpack */}
+        <path d="M-52 -26 L-76 -52 L-50 -50 L-40 -68 L-28 -40 Z" fill="#3f8fc4" stroke="#1d4a6e" strokeWidth="3" />
+        <path d="M-56 -10 Q-48 -46 -14 -42 Q8 -36 4 -4 Q-24 12 -56 -10 Z" fill="#5fb4e4" stroke="#1d4a6e" strokeWidth="3.5" />
+        <path d="M-40 -16 q6 -8 12 0 M-26 -16 q6 -8 12 0 M-33 -26 q6 -8 12 0" stroke="#1d4a6e" strokeWidth="2.5" fill="none" />
+        <path d="M0 -20 Q16 6 0 40" stroke="#b5402f" strokeWidth="7" fill="none" />
+        {/* Arms and pistol */}
+        <path d="M18 34 L78 22" stroke="#7a3510" strokeWidth="22" />
+        <path d="M18 34 L78 22" stroke={fur} strokeWidth="16" />
+        <rect x="76" y="-3" width="36" height="17" rx="3" fill="#d8e2e6" stroke="#4b5a63" strokeWidth="3" />
+        <path d="M88 -3 V14 M100 -3 V14" stroke="#e5533d" strokeWidth="5" />
+        <path d="M80 14 L76 32 H88 L92 14 Z" fill="#6e4326" stroke="#3f2616" strokeWidth="2.5" />
+        <circle cx="82" cy="22" r="10" fill="#fff3dc" stroke="#7a3510" strokeWidth="3" />
+        {/* Head */}
+        <path d="M2 -44 L0 -84 L30 -62 Z M52 -62 L80 -80 L78 -42 Z" fill={fur} stroke="#7a3510" strokeWidth="3.5" />
+        <path d="M8 -54 L7 -72 L22 -61 Z M60 -60 L73 -69 L72 -50 Z" fill="#ffb7a0" />
+        <ellipse cx="40" cy="-26" rx="46" ry="40" fill={fur} stroke="#7a3510" strokeWidth="3.5" />
+        <path d="M30 -64 V-50 M42 -65 V-48 M54 -64 V-51 M-4 -28 L8 -25 M-2 -14 L9 -14" stroke={stripe} strokeWidth="6" />
+        <ellipse cx="52" cy="-8" rx="23" ry="15" fill="#fff3dc" />
+        <ellipse cx="31" cy="-27" rx="9" ry="11" fill="#fff" />
+        <ellipse cx="66" cy="-28" rx="8" ry="11" fill="#fff" />
+        <ellipse cx="34" cy="-26" rx="6" ry="8.5" fill="#2a1a12" />
+        <ellipse cx="68" cy="-27" rx="5.5" ry="8.5" fill="#2a1a12" />
+        <circle cx="36" cy="-30" r="2.5" fill="#fff" />
+        <circle cx="70" cy="-31" r="2.5" fill="#fff" />
+        <path d="M20 -42 L38 -38 M76 -41 L61 -38" stroke="#7a3510" strokeWidth="4.5" />
+        <path d="M47 -17 H57 L52 -11 Z" fill="#e8647a" />
+        <path d="M42 -6 Q47 0 52 -6 Q57 0 62 -6 Q60 8 52 8 Q44 8 42 -6 Z" fill="#8f2f35" />
+      </g>
+    </>
+  );
+};
+
+/** 爆燈擂台 Critter Burst: fire cat against flash fox under the five element lanterns. */
+const critterBurst: Scene = (id) => {
+  const r = rand(67);
+  const ink = '#1c1030';
+  /** Fire, light, qi, flash, volt. */
+  const elements = ['#ff7a2b', '#ffe27a', '#5fe0b0', '#ff3f86', '#5ab8ff'];
+  const lantern = (x: number, y: number, s: number, color: string) => (
+    <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+      <circle r="58" fill={`url(#${id(`lamp${color.slice(1)}`)})`} />
+      <line y1={-y / s - 4} y2="-20" stroke={ink} strokeWidth="3" />
+      <ellipse rx="22" ry="19" fill={color} stroke={ink} strokeWidth="3" />
+      <path d="M-9 -18 Q-16 0 -9 18 M9 -18 Q16 0 9 18" stroke={ink} strokeWidth="1.8" fill="none" opacity="0.45" />
+      <ellipse cx="-3" cy="-2" rx="9" ry="10" fill="#fff" opacity="0.5" />
+      <path d="M-10 -21 H10 M-10 20 H10" stroke={ink} strokeWidth="6" />
+      <path d="M-5 24 V34 M0 24 V38 M5 24 V34" stroke={color} strokeWidth="2" />
+    </g>
+  );
+  const roof = (y: number, w: number) => (
+    <path key={`r${y}`} d={`M${330 - w} ${y} Q${330 - w * 0.6} ${y - 5} ${330 - w * 0.52} ${y - 26} H${330 + w * 0.52} Q${330 + w * 0.6} ${y - 5} ${330 + w} ${y} Z`} fill="#1d1138" stroke="#b0527a" strokeWidth="2" />
+  );
+  const windows = (y: number, n: number, h: number) =>
+    Array.from({ length: n }, (_, i) => <rect key={`${y}-${i}`} x={330 - n * 13 + i * 26 + 5} y={y} width="16" height={h} fill="#ffc777" opacity={i % 3 === 1 ? 0.95 : 0.7} />);
+  const flame = (x: number, y: number, s: number, rot: number, key: string) => (
+    <g key={key} transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+      <path d="M0 12 Q-15 2 -7 -13 Q-5 -6 -1 -9 Q-3 -23 9 -32 Q6 -19 13 -9 Q19 6 0 12 Z" fill="#ff5a1f" />
+      <path d="M1 9 Q-8 3 -3 -6 Q0 -3 2 -7 Q3 -14 7 -18 Q7 -9 10 -4 Q12 6 1 9 Z" fill="#ffd04a" />
+    </g>
+  );
+  return (
+    <>
+      <defs>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#160d33" />
+          <stop offset="0.7" stopColor="#43256b" />
+          <stop offset="1" stopColor="#7a3a78" />
+        </linearGradient>
+        <linearGradient id={id('floor')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#56407f" />
+          <stop offset="1" stopColor="#221440" />
+        </linearGradient>
+        {elements.map((color) => (
+          <radialGradient key={color} id={id(`lamp${color.slice(1)}`)}>
+            <stop offset="0.2" stopColor={color} stopOpacity="0.6" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <radialGradient id={id('hit')}>
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="0.3" stopColor="#ffe9a0" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ff7a3a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('moon')}>
+          <stop offset="0.6" stopColor="#8f6fd8" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#8f6fd8" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="640" height="360" fill={`url(#${id('sky')})`} />
+      {stars(61, 50, 150)}
+      <circle cx="500" cy="82" r="84" fill={`url(#${id('moon')})`} />
+      <circle cx="500" cy="82" r="48" fill="#fff4dc" />
+      <circle cx="484" cy="68" r="9" fill="#e6d3cf" />
+      <circle cx="514" cy="94" r="12" fill="#e6d3cf" />
+      <path d="M0 214 L70 150 L132 190 L206 138 L290 210 L420 160 L500 196 L584 146 L640 184 V260 H0 Z" fill="#34205a" />
+      {/* Pagoda */}
+      <path d="M268 60 H392 V240 H268 Z" fill="#2a194c" />
+      <path d="M250 124 H410 V240 H250 Z" fill="#2f1c55" />
+      {windows(36, 4, 22)}
+      {windows(94, 5, 24)}
+      {windows(158, 6, 28)}
+      {[roof(88, 104), roof(150, 128)]}
+      <path d="M290 32 H370 L330 0 Z" fill="#1d1138" />
+      {/* Stone rail and arena floor */}
+      <rect y="226" width="640" height="30" fill="#3a2862" />
+      <path d="M0 226 H640" stroke="#7d64b0" strokeWidth="5" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <g key={i}>
+          <rect x={18 + i * 86} y="212" width="22" height="46" fill="#4b377b" />
+          <ellipse cx={29 + i * 86} cy="208" rx="15" ry="11" fill="#6b549f" />
+        </g>
+      ))}
+      <rect y="254" width="640" height="106" fill={`url(#${id('floor')})`} />
+      <g stroke="#1f1240" strokeWidth="2" opacity="0.7">
+        <path d="M0 276 H640 M0 310 H640" />
+        {Array.from({ length: 11 }, (_, i) => (
+          <line key={i} x1={320 + (i - 5) * 80} y1="254" x2={320 + (i - 5) * 150} y2="360" />
+        ))}
+      </g>
+      {[lantern(196, 92, 0.8, elements[0]), lantern(262, 62, 0.72, elements[1]), lantern(330, 100, 0.8, elements[2]), lantern(402, 58, 0.72, elements[3]), lantern(592, 112, 0.85, elements[4])]}
+      {/* Fire trail behind the cat's punch */}
+      {Array.from({ length: 9 }, (_, i) => flame(150 + i * 17, 292 - i * 7 + (r() - 0.5) * 22, 0.5 + r() * 0.45, 40 + r() * 40, `t${i}`))}
+      <ellipse cx="252" cy="330" rx="66" ry="10" fill="#120a28" opacity="0.6" />
+      <ellipse cx="478" cy="330" rx="66" ry="10" fill="#120a28" opacity="0.6" />
+      {/* Fire cat, lunging right */}
+      <g transform="translate(250 262)" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-32 22 Q-76 30 -74 -14 Q-72 -28 -62 -30" stroke={ink} strokeWidth="19" fill="none" />
+        <path d="M-32 22 Q-76 30 -74 -14 Q-72 -28 -62 -30" stroke="#f5872e" strokeWidth="12" fill="none" />
+        <path d="M-16 26 L-46 58 M14 26 L38 60" stroke={ink} strokeWidth="28" />
+        <path d="M-16 26 L-46 58 M14 26 L38 60" stroke="#2f2350" strokeWidth="21" />
+        <path d="M-50 62 H-34 M34 62 H52" stroke={ink} strokeWidth="19" />
+        <path d="M-50 62 H-34 M34 62 H52" stroke="#fff0d8" strokeWidth="12" />
+        <path d="M-28 -18 Q0 -34 28 -14 L22 34 H-26 Z" fill="#f5872e" stroke={ink} strokeWidth="4" />
+        <path d="M-27 20 H24 L23 32 H-27 Z" fill="#e0352f" stroke={ink} strokeWidth="3" />
+        <path d="M-24 28 L-44 44 M-22 30 L-32 54" stroke="#e0352f" strokeWidth="8" />
+        <path d="M-20 -2 L-46 12" stroke={ink} strokeWidth="23" />
+        <path d="M-20 -2 L-46 12" stroke="#f5872e" strokeWidth="16" />
+        <path d="M18 -4 L76 -16" stroke={ink} strokeWidth="24" />
+        <path d="M18 -4 L76 -16" stroke="#f5872e" strokeWidth="17" />
+        <path d="M-36 -58 L-42 -98 L-10 -78 Z M12 -80 L38 -100 L40 -58 Z" fill="#f5872e" stroke={ink} strokeWidth="4" />
+        <path d="M-31 -68 L-34 -85 L-18 -75 Z M20 -77 L32 -87 L33 -67 Z" fill="#ffb08a" />
+        <ellipse cy="-48" rx="45" ry="38" fill="#f5872e" stroke={ink} strokeWidth="4" />
+        <path d="M-10 -84 V-70 M2 -85 V-68 M14 -84 V-71 M-43 -48 L-30 -46 M-41 -35 L-29 -36" stroke="#b9501a" strokeWidth="6" />
+        <ellipse cx="17" cy="-32" rx="23" ry="17" fill="#fff0d8" />
+        <path d="M-15 -60 Q-2 -62 3 -48 Q-6 -42 -15 -48 Z M36 -60 Q24 -61 20 -48 Q28 -42 36 -48 Z" fill="#ffe45c" stroke={ink} strokeWidth="2.5" />
+        <circle cx="-3" cy="-51" r="4" fill={ink} />
+        <circle cx="27" cy="-51" r="4" fill={ink} />
+        <path d="M-20 -66 L4 -56 M40 -66 L20 -56" stroke={ink} strokeWidth="6" />
+        <path d="M11 -41 H21 L16 -35 Z" fill={ink} />
+        <path d="M5 -30 Q16 -26 29 -31 Q26 -16 16 -16 Q7 -16 5 -30 Z" fill="#a3202c" stroke={ink} strokeWidth="2.5" />
+        <path d="M8 -29 L11 -23 L14 -28 M20 -28 L23 -23 L26 -30" fill="#fff" />
+      </g>
+      {/* Flash fox, guarding with a glowing blade */}
+      <g transform="translate(480 262) scale(-1 1)" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-26 24 Q-82 34 -84 -20 Q-80 -52 -62 -48 Q-48 -16 -26 6 Z" fill="#3a3560" stroke={ink} strokeWidth="4" />
+        <path d="M-84 -20 Q-80 -52 -62 -48 Q-56 -34 -50 -24 Q-68 -10 -84 -20 Z" fill="#f4efff" stroke={ink} strokeWidth="3" />
+        <path d="M-14 26 L-36 58 M14 26 L34 60" stroke={ink} strokeWidth="27" />
+        <path d="M-14 26 L-36 58 M14 26 L34 60" stroke="#3a3560" strokeWidth="20" />
+        <path d="M-42 62 H-28 M30 62 H46" stroke={ink} strokeWidth="18" />
+        <path d="M-42 62 H-28 M30 62 H46" stroke="#24203f" strokeWidth="11" />
+        <path d="M-26 -18 Q0 -32 26 -14 L22 34 H-24 Z" fill="#3a3560" stroke={ink} strokeWidth="4" />
+        <path d="M-25 18 H23 L22 29 H-25 Z" fill="#ff3f86" stroke={ink} strokeWidth="3" />
+        <path d="M44 -78 L74 34" stroke="#ff3f86" strokeWidth="15" opacity="0.45" />
+        <path d="M44 -78 L74 34" stroke="#ffd3e4" strokeWidth="6" />
+        <path d="M16 0 L64 6" stroke={ink} strokeWidth="23" />
+        <path d="M16 0 L64 6" stroke="#3a3560" strokeWidth="16" />
+        <circle cx="67" cy="7" r="11" fill="#24203f" stroke={ink} strokeWidth="3" />
+        <path d="M-34 -56 L-48 -112 L-8 -80 Z M8 -82 L36 -114 L38 -58 Z" fill="#3a3560" stroke={ink} strokeWidth="4" />
+        <path d="M-31 -68 L-39 -95 L-17 -78 Z M18 -80 L32 -96 L32 -70 Z" fill="#ff3f86" />
+        <path d="M-42 -54 Q-38 -84 0 -84 Q36 -84 40 -54 Q56 -40 60 -34 Q44 -14 8 -14 Q-38 -14 -42 -54 Z" fill="#3a3560" stroke={ink} strokeWidth="4" />
+        <path d="M60 -34 Q44 -14 8 -14 Q2 -28 18 -34 Q40 -40 60 -34 Z" fill="#f4efff" stroke={ink} strokeWidth="2.5" />
+        <circle cx="59" cy="-35" r="5" fill={ink} />
+        <path d="M-14 -58 Q0 -60 6 -46 Q-4 -40 -14 -46 Z M38 -58 Q26 -58 22 -46 Q30 -41 38 -47 Z" fill="#ff7fb0" stroke={ink} strokeWidth="2.5" />
+        <circle cx="-2" cy="-49" r="3.5" fill={ink} />
+        <circle cx="30" cy="-49" r="3.5" fill={ink} />
+        <path d="M-19 -65 L6 -54 M42 -64 L22 -54" stroke={ink} strokeWidth="6" />
+        <path d="M-34 -42 L-22 -40 M-32 -32 L-21 -33" stroke="#ff3f86" strokeWidth="4" />
+        <path d="M24 -24 Q32 -20 40 -25" stroke={ink} strokeWidth="3" fill="none" />
+      </g>
+      {/* The clash */}
+      <g transform="translate(366 242)">
+        <circle r="78" fill={`url(#${id('hit')})`} />
+        {Array.from({ length: 14 }, (_, i) => {
+          const len = 44 + r() * 46;
+          return <path key={i} transform={`rotate(${i * 25.7 + r() * 10})`} d={`M-4 -16 L0 ${-len} L4 -16 Z`} fill={i % 2 ? '#ff5fa0' : '#ffb03a'} />;
+        })}
+        <path d="M0 -34 L8 -12 L30 -20 L16 0 L34 14 L10 12 L4 34 L-6 13 L-28 22 L-15 2 L-32 -12 L-9 -11 Z" fill="#fff8dc" stroke="#ffd04a" strokeWidth="3" />
+      </g>
+      {[flame(336, 266, 1.05, -28, 'f1'), flame(328, 226, 0.95, -62, 'f2'), flame(350, 210, 0.75, -10, 'f3')]}
+      {Array.from({ length: 26 }, (_, i) => (
+        <circle key={i} cx={326 + r() * 80} cy={130 + r() * 190} r={1 + r() * 2.2} fill={i % 2 ? '#ffd04a' : '#ff8fbd'} />
+      ))}
+    </>
+  );
+};
+
 /** A neutral fallback for a game added without its own scene. */
 const generic =
   (color: string, glyph: string): Scene =>
@@ -975,6 +1324,8 @@ const SCENES: Record<string, Scene> = {
   'asset-generator': assetGenerator,
   afterburst,
   gearvale,
+  'neko-raid': nekoRaid,
+  'critter-burst': critterBurst,
 };
 
 export function hasScene(gameId: string) {
