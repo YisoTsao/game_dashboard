@@ -354,14 +354,15 @@ export const GAMES: Game[] = [
   },
   {
     id: 'piston-petal',
-    name: 'Piston Petal',
-    tagline: '精緻版格鬥遊戲 · 蒸汽鐵拳對上漫天花瓣',
+    name: '拳花繚亂',
+    tagline: 'Brawl in Bloom · 精緻版格鬥遊戲，蒸汽鐵拳對上漫天花瓣',
     kind: 'game',
     color: '#E8792B',
     glyph: '拳',
     tags: ['格鬥', '動作', '精緻角色'],
     // A separate game from 爆燈擂台 that shares its repo: it lives in the piston-petal/ folder and has its
-    // own Vercel project. "Piston Petal" is still a working name (see piston-petal/js/name.js there).
+    // own Vercel project. Named by Yiso on 2026-12-30; it was called Piston Petal before, so the id, folder
+    // and URL keep the old name.
     // Runs entirely in the browser (local save only): no server or database.
     playUrl: 'https://piston-petal.vercel.app/',
     repo: 'YisoTsao/critter-burst',
