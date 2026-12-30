@@ -2,7 +2,7 @@
 
 A night-time game hall (React + TypeScript + Vite) that lists Yiso's games, lets people jump straight into each one, and shows whether the services each one uses are working: Supabase, Resend, Render, Vercel, GitHub Actions and GitHub Pages. It also shows a hand-written "keep it running" audit (不停機健檢) of the keep-alive schedules and free-plan limits behind each game.
 
-The page has a top menu (總覽 / 遊戲 / 網頁 / 服務監控), a hero banner that cycles through every project, a searchable grid of illustrated game cards, and a 專案資訊 panel on the right with the selected game's services, deployment details and latest check. Every game has its own cover art, drawn in SVG (free, no image files). See [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md).
+The page has a top menu (總覽 / 遊戲 / 網頁 / 服務監控), a hero banner that cycles through every project, a searchable grid of illustrated game cards, and a 專案資訊 panel on the right with the selected game's services, deployment details and latest check. Every game has its own cover art, drawn in SVG, except Piston Petal, whose cover is an image made from the game's own art (`public/covers/`). See [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md).
 
 `docs/images/preview.png` still shows the old cartoon-island design.
 

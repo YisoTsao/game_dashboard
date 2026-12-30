@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hasScene } from '../src/art/covers';
 import { GAMES } from '../src/data/games';
@@ -27,5 +28,9 @@ describe('GAMES', () => {
 
   it('gives every game its own cover art or a cover image', () => {
     for (const g of GAMES) expect(hasScene(g.id) || !!g.cover, g.id).toBe(true);
+  });
+
+  it('ships every cover image it points to', () => {
+    for (const g of GAMES) if (g.cover) expect(existsSync(`public/${g.cover}`), g.id).toBe(true);
   });
 });
